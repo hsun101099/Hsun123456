@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Global Travel Planner</title>
+  <style>
+    :root {
+      --color-primary: #185FA5;
+      --color-primary-light: #E6F1FB;
+      --color-text-main: #333333;
+      --color-text-sub: #666666;
+      --color-border: #e2e8f0;
+      --border-radius: 12px;
+      --color-success: #10B981;
+      --color-warning: #F59E0B;
+      --color-bg-card: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: var(--color-text-main);
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .container {
+      width: 100%;
+      max-width: 768px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      padding: 2rem;
+    }
+
+    /* 頂部控制列 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafafa;
+      padding: 12px 16px;
+      border-radius: var(--border-radius);
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--color-border);
+    }
+    .clock-box { display: flex; flex-direction: column; }
+    .clock-label { font-size: 11px; color: var(--color-text-sub); font-weight: 600; text-transform: uppercase; }
+    .clock-time { font-size: 18px; font-weight: 700; color: var(--color-primary); font-family: monospace; margin-top: 2px; }
+    .lang-select { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-border); outline: none; font-weight: 500; cursor: pointer; background: #fff; }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-text-sub);
+      letter-spacing: .05em;
+      margin-bottom: 12px;
+      margin-top: 1.5rem;
+      border-left: 4px solid var(--color-primary);
+      padding-left: 8px;
+    }
+    .section-label:first-of-type { margin-top: 0; }
+
+    /* 國家橫列 */
+    .country-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .country-btn {
+      border: 1px solid var(--color-border);
+      border-radius: var(--border-radius);
+      padding: 10px;
+      cursor: pointer;
+      text-align: center;
+      background: #fff;
+      transition: all .18s;
+    }
+    .country-btn:hover { border-color: var(--color-primary); background: var(--color-primary-light); }
+    .country-btn.active { border: 2px solid var(--color-primary); background: var(--color-primary-light); font-weight: bold; }
+    .country-name { font-size: 13px; text-align: center; padding: 5px 0; }
+
+    /* 目的地城市卡片 */
+    .city-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      justify-content: center;
+      justify-items: center;
+      gap: 12px;
+    }
+    .city-card {
+      border: 1px solid var(--color-border);
+      border-radius: var(--border-radius);
+      background: #fff;
+      cursor: pointer;
+      transition: all .18s;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      aspect-ratio: 1 / 1.1;
+      width: 100%;
+      max-width: 160px;
+    }
+    .city-card:hover { transform: translateY(-2px); border-color: var(--color-primary); }
+    .city-card.active { border: 2px solid var(--color-primary); background: var(--color-primary-light); }
+    .city-image-placeholder {
+      flex: 1;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .city-card.active .city-image-placeholder { background: #e0effd; }
+    .city-info-box { padding: 8px; text-align: center; }
+    .city-cn { font-size: 13px; font-weight: 600; }
+    .city-kw { font-size: 10px; color: var(--color-text-sub); margin-top: 2px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+
+    /* 出發地 */
+    .depart-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .dep-btn {
+      border: 1px solid var(--color-border);
+      border-radius: var(--border-radius);
+      padding: 10px 6px;
+      cursor: pointer;
+      text-align: center;
+      background: #fff;
+      transition: all .15s;
+    }
+    .dep-btn:hover { border-color: var(--color-primary); background: var(--color-primary-light); }
+    .dep-btn.active { border: 2px solid var(--color-primary); background: var(--color-primary-light); }
+    .dep-iata { font-size: 15px; font-weight: 700; color: var(--color-primary); }
+    .dep-name { font-size: 11px; color: var(--color-text-sub); margin-top: 1px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+
+    /* 日曆 */
+    .calendar-box { border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 15px; background: #fff; }
+    .calendar-header { display: flex; justify-content: space-between; align-items: center; font-weight: 600; margin-bottom: 15px; }
+    .calendar-btn { background: none; border: none; font-size: 16px; cursor: pointer; padding: 0 10px; color: var(--color-text-sub); }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; row-gap: 4px; }
+    .weekday { font-size: 12px; color: var(--color-text-sub); font-weight: 600; padding-bottom: 8px; }
+    .day { font-size: 14px; padding: 10px 0; cursor: pointer; user-select: none; position: relative; color: #333; }
+    .day.empty { cursor: default; }
+    .day:not(.empty):hover { background-color: var(--color-primary-light); border-radius: 4px; }
+    .day.selected-start { background-color: var(--color-primary) !important; color: #fff; border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+    .day.selected-end { background-color: var(--color-primary) !important; color: #fff; border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+    .day.in-range { background-color: var(--color-primary-light); }
+    .calendar-info-bar { display: flex; justify-content: space-around; text-align: center; margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--color-border); }
+    .info-item .num { font-size: 18px; font-weight: 700; color: var(--color-primary); margin-bottom: 4px; }
+    .info-item .label { font-size: 11px; color: var(--color-text-sub); }
+
+    /* 旅行設定 */
+    .config-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .fg { display: flex; flex-direction: column; gap: 6px; }
+    .fl { font-size: 12px; color: var(--color-text-sub); font-weight: 500; }
+    .fg input { font-size: 14px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--border-radius); outline: none; transition: border-color .15s; }
+    .fg input:focus { border-color: var(--color-primary); }
+
+    /* 在地推薦 */
+    .activity-group { margin-bottom: 24px; }
+    .activity-sub-label { font-size: 13px; font-weight: 600; color: var(--color-text-main); margin-bottom: 12px; margin-top: 5px; border-bottom: 2px solid var(--color-primary); padding-bottom: 4px; display: inline-block; }
+    .activity-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .activity-card {
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #fafafa;
+      transition: all .15s;
+    }
+    .activity-card:hover { border-color: var(--color-primary); background: #fff; }
+    .activity-card.active { border: 1px solid var(--color-primary); background: var(--color-primary-light); }
+    .act-icon { font-size: 20px; margin-top: 2px; }
+    .act-title { font-size: 13px; font-weight: 600; color: var(--color-text-main); }
+    .act-desc { font-size: 11px; color: var(--color-text-sub); margin-top: 3px; line-height: 1.3; }
+
+    /* 預覽列 */
+    .preview-bar { background: #f8fafc; border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 12px 14px; font-size: 13px; margin-top: 1.5rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; color: var(--color-text-sub); }
+    .preview-bar b { color: var(--color-text-main); }
+    .preview-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-primary); flex-shrink: 0; }
+    .bp { background: var(--color-primary); color: #fff; border: none; border-radius: var(--border-radius); padding: 14px; font-size: 15px; font-weight: 500; cursor: pointer; width: 100%; transition: opacity .15s; }
+    .bp:hover { opacity: .9; }
+
+    /* ===== 延伸結果面板 ===== */
+    .extended-result-panel {
+      margin-top: 2.5rem;
+      border-top: 2px dashed var(--color-border);
+      padding-top: 2rem;
+      display: none;
+    }
+    .tab-container { display: flex; gap: 8px; margin-bottom: 1.5rem; border-bottom: 1px solid var(--color-border); padding-bottom: 8px; flex-wrap: wrap; }
+    .tab-btn { padding: 8px 16px; border: none; background: none; font-size: 14px; font-weight: 600; color: var(--color-text-sub); cursor: pointer; border-radius: 6px; transition: all .15s; }
+    .tab-btn.active { background: var(--color-primary); color: #fff; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* 大卡片時間線 */
+    .day-timeline { position: relative; padding-left: 28px; margin-bottom: 2.5rem; border-left: 3px solid var(--color-primary-light); }
+    .day-badge { position: absolute; left: -14px; top: -2px; background: linear-gradient(135deg, var(--color-primary), #0c4a85); color: #fff; font-size: 12px; font-weight: bold; padding: 4px 10px; border-radius: 20px; box-shadow: 0 2px 6px rgba(24,95,165,0.3); }
+    .day-title-text { font-size: 16px; font-weight: 700; margin-bottom: 14px; color: var(--color-primary); padding-left: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+    .timeline-slots { display: flex; flex-direction: column; gap: 16px; padding-left: 4px; }
+
+    .time-slot-card {
+      background: var(--color-bg-card);
+      border: 1px solid var(--color-border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .time-slot-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.06); border-color: #cbd5e1; }
+    .card-top-row { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+    .slot-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .slot-tag { font-size: 11px; background: var(--color-primary-light); padding: 3px 8px; border-radius: 6px; font-weight: 700; color: var(--color-primary); }
+    .slot-cost-badge { font-size: 12px; font-weight: 700; color: var(--color-success); background: #e6fbf2; padding: 3px 8px; border-radius: 6px; display: inline-flex; align-items: center; white-space: nowrap; }
+    .slot-cost-badge.free { color: var(--color-text-sub); background: #e2e8f0; }
+    .card-body-row { display: flex; gap: 12px; align-items: flex-start; }
+    .card-icon-area { font-size: 26px; background: #f8fafc; padding: 8px; border-radius: 10px; min-width: 46px; text-align: center; }
+    .card-text-area { flex: 1; }
+    .slot-title { font-size: 14px; font-weight: 700; color: var(--color-text-main); margin-bottom: 2px; }
+    .slot-detail { font-size: 12px; color: var(--color-text-sub); line-height: 1.4; }
+    .card-transport-box { background: #f8fafc; border-radius: 8px; padding: 8px 12px; font-size: 11px; color: #475569; display: flex; align-items: center; gap: 6px; border-left: 3px solid #94a3b8; font-weight: 500; }
+    .card-transport-box b { color: var(--color-primary); }
+
+    /* 預算拆解 */
+    .budget-split-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-bottom: 1.5rem; }
+    .budget-card { background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
+    .budget-card-meta { display: flex; justify-content: space-between; align-items: center; }
+    .b-title { font-size: 13px; color: var(--color-text-sub); font-weight: 600; }
+    .b-amount { font-size: 18px; font-weight: 700; color: var(--color-text-main); margin-top: 6px; }
+    .budget-progress-bar { height: 8px; background: #e2e8f0; border-radius: 4px; margin-top: 10px; overflow: hidden; }
+    .budget-progress-fill { height: 100%; width: 0%; transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+    .budget-alert { background: #fff7ed; border: 1px solid #ffedd5; color: #c2410c; padding: 12px 16px; border-radius: 10px; font-size: 12px; font-weight: 500; margin-top: 14px; display: none; border-left: 4px solid var(--color-warning); }
+
+    @media (max-width: 600px) {
+      .city-grid { grid-template-columns: repeat(2, 1fr); }
+      .depart-row { grid-template-columns: repeat(2, 1fr); }
+      .activity-grid { grid-template-columns: 1fr; }
+      .budget-split-grid { grid-template-columns: 1fr; }
+      .day-title-text { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="top-bar">
+    <div class="clock-box">
+      <span class="clock-label" id="lbl-clock-title">目前時間 (UTC+8)</span>
+      <span class="clock-time" id="live-clock">--:--:--</span>
+    </div>
+    <select class="lang-select" id="lang-menu" onchange="changeLanguage(this.value)">
+      <option value="zh">繁體中文 (台灣)</option>
+      <option value="ja">日本語 (日本)</option>
+      <option value="ko">한국어 (대한민국)</option>
+    </select>
+  </div>
+
+  <div class="section-label" id="lbl-country">選擇目的地國家</div>
+  <div class="country-row">
+    <div class="country-btn active" id="cn-japan" onclick="selectCountry('japan')">
+      <div style="font-size:32px;text-align:center;">🇯🇵</div>
+      <div class="country-name" id="name-cn-japan">日本</div>
+    </div>
+    <div class="country-btn" id="cn-korea" onclick="selectCountry('korea')">
+      <div style="font-size:32px;text-align:center;">🇰🇷</div>
+      <div class="country-name" id="name-cn-korea">韓國</div>
+    </div>
+    <div class="country-btn" id="cn-taiwan" onclick="selectCountry('taiwan')">
+      <div style="font-size:32px;text-align:center;">🇹🇼</div>
+      <div class="country-name" id="name-cn-taiwan">台灣</div>
+    </div>
+  </div>
+
+  <div class="section-label" id="lbl-city">選擇目的地城市</div>
+  <div class="city-grid" id="city-grid"></div>
+
+  <div class="section-label" id="lbl-depart">您的起飛機場 (依您的所在地篩選)</div>
+  <div class="depart-row" id="depart-grid"></div>
+
+  <div class="section-label" id="lbl-date">選擇日期</div>
+  <div class="calendar-box">
+    <div class="calendar-header">
+      <button class="calendar-btn" onclick="changeMonth(-1)">‹</button>
+      <span id="calendar-month-year"></span>
+      <button class="calendar-btn" onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="calendar-grid" id="calendar-grid"></div>
+    <div class="calendar-info-bar">
+      <div class="info-item">
+        <div class="num" id="lbl-start-date">--</div>
+        <div class="label" id="lbl-start-text">出發日</div>
+      </div>
+      <div class="info-item">
+        <div class="num" id="lbl-end-date">--</div>
+        <div class="label" id="lbl-end-text">回程日</div>
+      </div>
+      <div class="info-item">
+        <div class="num" id="lbl-total-days">0天</div>
+        <div class="label" id="lbl-total-text">旅行天數</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label" id="lbl-setting">旅行基本設定</div>
+  <div class="config-row">
+    <div class="fg"><span class="fl" id="lbl-p-count">旅行總人數</span><input type="number" id="f-people" value="2" min="1" max="10" oninput="updatePreview()"></div>
+    <div class="fg"><span class="fl" id="lbl-p-budget">預算總額 (台幣)</span><input type="number" id="f-budget" value="60000" step="5000" oninput="updatePreview()"></div>
+  </div>
+
+  <div class="section-label" id="lbl-local-explore">當地美食、景點與特色行程</div>
+  <div id="activities-container"></div>
+
+  <div class="preview-bar">
+    <div class="preview-dot"></div>
+    <span id="preview-text">...</span>
+  </div>
+
+  <button class="bp" id="btn-next" onclick="handleNext()">生成詳細精緻行程 ↓</button>
+
+  <!-- 延伸結果面板 -->
+  <div class="extended-result-panel" id="extended-panel">
+    <div class="section-label" id="lbl-ext-title">✨ 已為您量身打造專屬規劃</div>
+    <div class="tab-container">
+      <button class="tab-btn active" id="btn-tab-timeline" onclick="switchTab('timeline')">📅 每日行程時間線</button>
+      <button class="tab-btn" id="btn-tab-budget" onclick="switchTab('budget')">💰 預算黃金比例拆解</button>
+    </div>
+    <div class="tab-content active" id="tab-timeline-content">
+      <div id="timeline-container"></div>
+    </div>
+    <div class="tab-content" id="tab-budget-content">
+      <div class="budget-split-grid" id="budget-split-container"></div>
+      <div class="budget-alert" id="budget-warning-box"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================
+// I18N 多語系
+// =====================================================
+const I18N = {
+  zh: {
+    lbl_clock: "目前時間 (UTC+8)", country_japan: "日本", country_korea: "韓國", country_taiwan: "台灣",
+    lbl_country: "選擇目的地國家", lbl_city: "選擇目的地城市",
+    lbl_depart: "您的起飛機場 (依您的所在地篩選)", lbl_date: "選擇日期",
+    lbl_start_text: "出發日", lbl_end_text: "回程日", lbl_total_text: "旅行天數",
+    lbl_setting: "旅行基本設定", lbl_p_count: "旅行總人數", lbl_p_budget: "預算總額 (台幣)",
+    lbl_local_explore: "當地美食、景點與特色行程",
+    btn_next: "生成詳細精緻行程 ↓",
+    alert_select_city: "請先選擇目的地城市", alert_select_date: "請點選出發與回程日期",
+    month_suffix: "月", year_suffix: "年 ", day_unit: "天",
+    cat_food: "🍳 著名美食推薦", cat_spot: "📸 熱門必訪景點", cat_tour: "🗺️ 推薦特色行程",
+    ext_title: "✨ 已為您量身打造專屬規劃",
+    tab_timeline: "📅 每日行程時間線", tab_budget: "💰 預算黃金比例拆解",
+    slot_morning: "上午景點", slot_lunch: "午餐覓食", slot_afternoon: "下午體驗", slot_dinner: "晚餐盛宴",
+    tag_custom: "★ 您的自選行程", tag_generic: "✨ 在地精選體驗",
+    transport_label: "交通引導：",
+    b_flight: "✈️ 機票預估交通", b_hotel: "🏨 精選住宿方案", b_food: "🍱 餐飲美食基金", b_play: "🎟️ 景點門票體驗",
+    day_prefix: "第 ", day_suffix: " 天",
+    budget_warn: "⚠️ 溫馨提示：依據您挑選的熱門大城市與同行人數，此預算分配較為經濟，建議適度調高預算以享受更舒適的旅程。",
+    transport_options: ["搭乘大眾運輸工具前往（約 15 分鐘）", "漫步穿過鬧區巷弄即可抵達", "建議搭乘計程車或接駁車前往", "跟隨導航步行約 8 分鐘", "搭乘地鐵後步行5分鐘可達", "建議騎乘 YouBike 前往"],
+    cost_food: ["≈ $400 TWD", "≈ $550 TWD", "≈ $700 TWD"], cost_spot: ["免費參觀", "≈ $200 TWD", "≈ $350 TWD"], cost_custom: ["≈ $600 TWD", "≈ $800 TWD", "≈ $1,000 TWD"]
+  },
+  ja: {
+    lbl_clock: "現在時刻 (UTC+8)", country_japan: "日本", country_korea: "韓国", country_taiwan: "台湾",
+    lbl_country: "目的地国を選択", lbl_city: "目的地都市を選択",
+    lbl_depart: "出発空港 (現在地ベース)", lbl_date: "旅行スケジュール",
+    lbl_start_text: "出発日", lbl_end_text: "帰国日", lbl_total_text: "旅行日数",
+    lbl_setting: "旅行基本設定", lbl_p_count: "旅行人数", lbl_p_budget: "ご予算 (TWD換算)",
+    lbl_local_explore: "現地のおすすめグルメ・観光・体験",
+    btn_next: "詳細スケジュールを生成 ↓",
+    alert_select_city: "目的地都市を選択してください", alert_select_date: "旅行日程を選んでください",
+    month_suffix: "月", year_suffix: "年 ", day_unit: "日",
+    cat_food: "🍳 ご当地グルメ", cat_spot: "📸 人気の観光スポット", cat_tour: "🗺️ おすすめの体験ツアー",
+    ext_title: "✨ 特別な旅行プランが完成しました",
+    tab_timeline: "📅 タイムライン", tab_budget: "💰 予算の黄金比率",
+    slot_morning: "午前 観光", slot_lunch: "ランチ", slot_afternoon: "午後 体験", slot_dinner: "ディナー",
+    tag_custom: "★ セレクトプラン", tag_generic: "✨ ローカル体験",
+    transport_label: "アクセス：",
+    b_flight: "✈️ 航空券・交通", b_hotel: "🏨 宿泊・ホテル", b_food: "🍱 グルメ・食事", b_play: "🎟️ 観光・体験",
+    day_prefix: "第 ", day_suffix: " 日目",
+    budget_warn: "⚠️ ご注意：選択された都市と人数に対して予算がやや不足している可能性があります。予算を増やすかプランの調整をお勧めします。",
+    transport_options: ["公共交通機関で移動（約15分）", "賑やかな路地を歩いて到着", "タクシーまたはシャトルバスを推奨", "ナビに従って徒歩約8分", "地下鉄から徒歩5分", "自転車シェアで気軽に移動"],
+    cost_food: ["≈ ¥1,200", "≈ ¥1,800", "≈ ¥2,500"], cost_spot: ["無料見学", "≈ ¥600", "≈ ¥1,000"], cost_custom: ["≈ ¥2,000", "≈ ¥2,800", "≈ ¥3,500"]
+  },
+  ko: {
+    lbl_clock: "현재 시각 (UTC+8)", country_japan: "일본", country_korea: "한국", country_taiwan: "대만",
+    lbl_country: "목적지 국가 선택", lbl_city: "목적지 도시 선택",
+    lbl_depart: "출발 공항 (위치 기준)", lbl_date: "여행 일정 선택",
+    lbl_start_text: "출발일", lbl_end_text: "도착일", lbl_total_text: "여행 일수",
+    lbl_setting: "여행 설정", lbl_p_count: "여행 인원", lbl_p_budget: "총 예산 (TWD)",
+    lbl_local_explore: "현지 맛집 · 명소 · 맞춤형 추천 일정",
+    btn_next: "상세 일정 생성하기 ↓",
+    alert_select_city: "목적지 도시를 선택해 주세요.", alert_select_date: "출발 및 복귀 날짜를 선택해 주세요.",
+    month_suffix: "월", year_suffix: "년 ", day_unit: "일",
+    cat_food: "🍳 대표 현지 맛집", cat_spot: "📸 추천 관광 명소", cat_tour: "🗺️ 필수 체험 액티비티",
+    ext_title: "✨ 맞춤형 나만의 추천 일정",
+    tab_timeline: "📅 일별 타임라인", tab_budget: "💰 예산 황금비율 분석",
+    slot_morning: "오전 명소", slot_lunch: "점심 식사", slot_afternoon: "오후 액티비티", slot_dinner: "저녁 만찬",
+    tag_custom: "★ 선택 일정", tag_generic: "✨ 로컬 추천 체험",
+    transport_label: "이동 방법：",
+    b_flight: "✈️ 항공 및 교통", b_hotel: "🏨 숙박 비용", b_food: "🍱 식비 식도락", b_play: "🎟️ 쇼핑 및 체험",
+    day_prefix: "제 ", day_suffix: " 일",
+    budget_warn: "⚠️ 예산 안내: 선택하신 도시와 인원 대비 예산이 다소 빠듯할 수 있으니 예산 상향을 추천드립니다.",
+    transport_options: ["대중교통 이용 (약 15분 소요)", "번화가 골목길을 따라 도보 이동", "택시 또는 셔틀버스 탑승 추천", "지도 따라 도보 약 8분", "지하철 이용 후 5분 도보", "공공 자전거 대여 이동"],
+    cost_food: ["≈ ₩12,000", "≈ ₩18,000", "≈ ₩25,000"], cost_spot: ["무료 입장", "≈ ₩6,000", "≈ ₩10,000"], cost_custom: ["≈ ₩20,000", "≈ ₩28,000", "≈ ₩35,000"]
+  }
+};
+
+// =====================================================
+// 狀態變數
+// =====================================================
+let currentLang = "zh";
+let selectedCountry = "japan";
+let selectedCity = "";
+let selectedAirport = "TPE";
+let selectedStartDate = null;
+let selectedEndDate = null;
+let selectedActivities = new Set();
+let currentYear = 2026;
+let currentMonth = 5; // 6月
+
+// =====================================================
+// 機場資料
+// =====================================================
+const AIRPORTS_BY_LANG = {
+  zh: [
+    { code: "TPE", name: { zh: "桃園機場", ja: "桃園国際空港", ko: "타오위안 국제공항" } },
+    { code: "TSA", name: { zh: "台北松山", ja: "松山空港", ko: "송산 공항" } },
+    { code: "KHH", name: { zh: "高雄小港", ja: "高雄国際空港", ko: "가오슝 국제공항" } },
+    { code: "RMQ", name: { zh: "台中清泉崗", ja: "台中空港", ko: "타이중 공항" } }
+  ],
+  ja: [
+    { code: "HND", name: { zh: "東京羽田", ja: "羽田空港", ko: "하네다 공항" } },
+    { code: "NRT", name: { zh: "東京成田", ja: "成田国際空港", ko: "나리타 공항" } },
+    { code: "KIX", name: { zh: "大阪關西", ja: "関西国際空港", ko: "간사이 공항" } }
+  ],
+  ko: [
+    { code: "ICN", name: { zh: "首爾仁川", ja: "인천 국제공항", ko: "인천 공항" } },
+    { code: "GMP", name: { zh: "首爾金浦", ja: "김포국제공항", ko: "김포 공항" } },
+    { code: "PUS", name: { zh: "釜山金海", ja: "金海国際空港", ko: "김해 공항" } }
+  ]
+};
+
+// =====================================================
+// 城市資料
+// =====================================================
+const CITIES = {
+  japan: [
+    { id: "tokyo",    icon: "🗼", name: { zh: "東京",  ja: "東京",  ko: "도쿄"    }, kw: { zh: "晴空塔/淺草",     ja: "首都エリア",       ko: "수도 도쿄"      } },
+    { id: "osaka",    icon: "🏯", name: { zh: "大阪",  ja: "大阪",  ko: "오사카"  }, kw: { zh: "環球影城/道頓堀", ja: "食い倒れの街",     ko: "먹방과 유락"    } },
+    { id: "fukuoka",  icon: "🍜", name: { zh: "福岡",  ja: "福岡",  ko: "후쿠오카"}, kw: { zh: "博多拉麵/屋台",   ja: "屋台とラーメン",   ko: "돈코츠 라멘"    } },
+    { id: "hokkaido", icon: "❄️", name: { zh: "北海道",ja: "北海道",ko: "훗카이도"}, kw: { zh: "新千歲/滑雪雪景", ja: "北の大地・雪景",   ko: "겨울 눈꽃축제"  } }
+  ],
+  korea: [
+    { id: "seoul",  icon: "🏙️", name: { zh: "首爾",   ja: "ソウル",  ko: "서울"  }, kw: { zh: "明洞/景福宮",   ja: "K-POPの中心",    ko: "한류의 중심"    } },
+    { id: "busan",  icon: "🌊", name: { zh: "釜山",   ja: "釜山",    ko: "부산"  }, kw: { zh: "海雲台/廣安里", ja: "海沿いの大都市", ko: "해변과 야경"    } },
+    { id: "jeju",   icon: "🌿", name: { zh: "濟州島", ja: "済州島",  ko: "제주도" }, kw: { zh: "漢拏山/黑豬肉", ja: "自然豊かな島",   ko: "힐링 아일랜드"  } }
+  ],
+  taiwan: [
+    { id: "taipei",     icon: "🏢", name: { zh: "台北", ja: "台北", ko: "타이베이" }, kw: { zh: "101/故宮/夜市",   ja: "台北101・夜市",   ko: "타이베이 101"   } },
+    { id: "hualien",    icon: "🏔️", name: { zh: "花蓮", ja: "花蓮", ko: "화롄"    }, kw: { zh: "太魯閣/七星潭",   ja: "タロコ大渓谷",    ko: "타로코 협곡"    } },
+    { id: "tainan",     icon: "🏛️", name: { zh: "台南", ja: "台南", ko: "타이남"  }, kw: { zh: "神農街/牛肉湯",   ja: "歴史の街・古都",  ko: "전통 먹거리"    } },
+    { id: "kaohsiung",  icon: "🌉", name: { zh: "高雄", ja: "高雄", ko: "가오슝"  }, kw: { zh: "駁二/愛河/旗津",  ja: "港町・アート",    ko: "항구와 예술"    } }
+  ]
+};
+
+// =====================================================
+// 城市行程資料（完整版，來自第一版）
+// =====================================================
+const CITY_ACTIVITIES = {
+  tokyo: {
+    cat_food: [
+      { id:"tk_f1", icon:"🍜", title:{zh:"AFURI 柚子鹽拉麵",ja:"AFURI 柚子塩ラーメン",ko:"아후리 유자시오 라멘"}, desc:{zh:"清爽柚子香氣搭配炭烤叉燒，東京必吃新指標",ja:"爽やかな柚子の香りと炭火焼きチャーシューの絶妙な味わい",ko:"상큼한 유자 향과 숯불 차슈가 어우러진 깔끔한 라멘"} },
+      { id:"tk_f2", icon:"🥩", title:{zh:"敘敘苑和牛高空燒肉",ja:"叙々苑 厳選和牛焼肉",ko:"조조엔 엄선 와규 야키니쿠"}, desc:{zh:"一邊欣賞東京夜景一邊品嚐入口即化的特選黑毛和牛",ja:"東京の夜景を眺めながら、口の中でとろける最高級黒毛和牛を堪能",ko:"멋진 도쿄 야경을 감상하며 입안에서 살살 녹는 흑우 와규를 즐기기"} },
+      { id:"tk_f3", icon:"🍣", title:{zh:"豐洲市場 壽司大",ja:"豊洲市場 寿司大",ko:"토요스시장 스시다이"}, desc:{zh:"清晨現地直發，主廚現握高CP值無菜單板前料理",ja:"毎朝仕入れる新鮮なネタを職人が握る、大人気のおまかせコース",ko:"매일 아침 공수하는 신선한 재료로 셰프가 쥐어주는 오마카세 초밥"} },
+      { id:"tk_f4", icon:"🥞", title:{zh:"Harbs 招牌水果千層蛋糕",ja:"HARBS ミルクレープ",ko:"하브스 밀크크레이프"}, desc:{zh:"層層堆疊的新鮮時令水果與不甜膩鮮奶油的完美結合",ja:"フレッシュフルーツと甘さ控えめのクリームが織りなす極上の味わい",ko:"신선한 제철 과일과 부드러운 생크림이 겹겹이 쌓인 최고의 디저트"} }
+    ],
+    cat_spot: [
+      { id:"tk_s1", icon:"⛩️", title:{zh:"淺草寺雷門大燈籠",ja:"浅草寺 雷門",ko:"아사쿠사 센소지"}, desc:{zh:"穿過雷門紅燈籠，走訪仲見世通傳統童玩與人形燒",ja:"巨大な赤提灯をくぐり、下町情緒あふれる仲見世通りを散策",ko:"거대한 붉은 등불을 지나 에도 시대 정취의 상점가와 절을 산책"} },
+      { id:"tk_s2", icon:"🗼", title:{zh:"SHIBUYA SKY 展望台",ja:"SHIBUYA SKY 展望台",ko:"시부야 스카이 전망대"}, desc:{zh:"站上全露天平台，360度極致俯瞰澀谷全向十字路口及富士山",ja:"地上229mのオープンエア空間から、渋谷交差点や富士山を360度一望",ko:"지상 229m 야외 데크에서 시부야 스크램블 교차로와 후지산을 360도 조망"} },
+      { id:"tk_s3", icon:"🏰", title:{zh:"東京迪士尼樂園",ja:"東京ディズニーランド",ko:"도쿄 디즈니랜드"}, desc:{zh:"夢幻與冒險的童話王國，不可錯過精彩的夜間花車遊行",ja:"夢と魔法の王国。感動的なナイトパレードやアトラクションを満喫",ko:"꿈과 마법의 동화 왕국, 화려한 야간 퍼레이드와 어트랙션 즐기기"} }
+    ],
+    cat_tour: [
+      { id:"tk_t1", icon:"👘", title:{zh:"淺草高級蕾絲和服租借",ja:"浅草 高級レース着物レンタル",ko:"아사쿠사 고급 레이스 기모노 대여"}, desc:{zh:"換上最流行的精緻蕾絲和服，專業攝影師在復古街道隨行捕捉網美照",ja:"最新トレンドのレース着物に身を包み、プロのカメラマンによるレトロ街並み撮影",ko:"트렌디한 레이스 기모노를 입고 전문 스냅 작가와 레트로 감성 거리 촬영"} },
+      { id:"tk_t2", icon:"🏎️", title:{zh:"公路上卡丁車自駕體驗",ja:"公道カート体験ツアー",ko:"도쿄 공도 카트 체험"}, desc:{zh:"穿上Cosplay服裝，在東京真實公路上合法飆速狂歡",ja:"コスチュームを着て、東京の公道をカートで駆け抜けるエキサイティング体験",ko:"코스튬 의상을 입고 도쿄 도심 공도를 질주하는 짜릿한 카트 투어"} },
+      { id:"tk_t3", icon:"🗻", title:{zh:"富士山網美景點一日遊",ja:"富士山インスタ映え一日ツアー",ko:"후지산 인스타 명소 일일 투어"}, desc:{zh:"走訪新倉山淺間公園與河口湖 Lawson 超商，捕捉最經典的富士山絕景",ja:"新倉山浅間公園や河口湖ローソンなど、SNSで話題の富士山絶景スポットを巡る",ko:"아라쿠라야마 센간공원과 가와구치코 로손 편의점 등 SNS 화제의 후지산 뷰 스폿 투어"} }
+    ]
+  },
+  osaka: {
+    cat_food: [
+      { id:"os_f1", icon:"🐙", title:{zh:"道頓堀 本家章魚燒",ja:"道頓堀 本家大たこ",ko:"도톤보리 혼케 오오타코"}, desc:{zh:"外層軟嫩燙口，內包超大塊彈牙章魚肉與美乃滋柴魚片",ja:"大ぶりのタコが自慢、外はふわふわ中はトロトロの本場たこ焼き",ko:"커다란 문어가 듬뿍, 겉은 부드럽고 속은 촉촉한 원조 타코야키"} },
+      { id:"os_f2", icon:"🍢", title:{zh:"新世界元祖串炸",ja:"新世界 元祖串かつ",ko:"신세카이 원조 쿠시카츠"}, desc:{zh:"極薄金色酥脆外皮包裹各式肉類蔬菜，特製醬汁嚴禁二次沾取",ja:"サクサクの衣をまとった串カツ。秘伝のソースは「二度漬け禁止」",ko:"바삭한 튀김옷의 꼬치튀김. 비법 소스는 반드시 한 번만 찍어 먹기"} },
+      { id:"os_f3", icon:"🥬", title:{zh:"千房 大阪燒經典本店",ja:"千房 お好み焼き",ko:"치보 오코노미야키"}, desc:{zh:"鐵板現煎厚實麵糊，淋上濃郁醬汁與華麗的美乃滋拉花秀",ja:"アツアツの鉄板で焼き上げる名物お好み焼き。マヨネーズパフォーマンスも必見",ko:"뜨거운 철판 위에서 굽는 오코노미야키와 화려한 마요네즈 퍼포먼스"} }
+    ],
+    cat_spot: [
+      { id:"os_s1", icon:"🎢", title:{zh:"日本環球影城 (USJ)",ja:"ユニバーサル・スタジオ・ジャパン",ko:"유니버셜 스튜디오 재팬"}, desc:{zh:"瘋狂朝聖超級任天堂馬利歐園區，以及哈利波特的禁忌之旅魔法古堡",ja:"スーパー・ニンテンドー・ワールドやハリー・ポッターの魔法の世界へ",ko:"슈퍼 닌텐도 월드와 해리 포터의 마법 성 등 압도적 스케일의 테마파크"} },
+      { id:"os_s2", icon:"🏯", title:{zh:"大阪城天守閣",ja:"大阪城 天守閣",ko:"오사카성 천수각"}, desc:{zh:"歷史悠久的宏偉城堡，登上頂樓眺望全區與護城河美景",ja:"豊臣秀吉ゆかりの壮大な城。最上階の展望台から大阪の街を一望",ko:"도요토미 히데요시의 성, 최상층 전망대에서 바라보는 시원한 전망"} },
+      { id:"os_s3", icon:"🐠", title:{zh:"海遊館 巨型水族箱",ja:"海遊館",ko:"해유관 수족관"}, desc:{zh:"環太平洋火山帶造景，近距離觀賞體型巨大的鯨鯊悠游",ja:"世界最大級の水族館。巨大なジンベエザメが泳ぐ大水槽は圧巻",ko:"세계 최대 규모의 수족관, 거대한 고래상어가 헤엄치는 초대형 수조"} }
+    ],
+    cat_tour: [
+      { id:"os_t1", icon:"🛳️", title:{zh:"道頓堀 觀光水上爵士船",ja:"とんぼりリバークルーズ",ko:"도톤보리 리버크루즈"}, desc:{zh:"搭乘開放式觀光小艇，沿著心齋橋河道看熱鬧的霓虹燈夜景",ja:"大阪の活気あふれるネオン街を川面から眺める、爽快なリバークルーズ",ko:"화려한 네온사인 거리를 강 위에서 지나며 가이드의 재치 있는 해설 듣기"} },
+      { id:"os_t2", icon:"🦌", title:{zh:"京都＆奈良經典一日遊",ja:"京都・奈良歴史探訪一日ツアー",ko:"교토 & 나라 역사 문화 일일 투어"}, desc:{zh:"一天之內走訪金閣寺、伏見稻荷千本鳥居，並到奈良公園餵食超萌小鹿",ja:"金閣寺や伏見稲荷の千本鳥居を巡り、奈良公園で可愛い鹿と触れ合う",ko:"킨카쿠지와 후시미 이나리 신사를 둘러보고, 나라공원에서 사슴 먹이 주기 체험"} },
+      { id:"os_t3", icon:"♨️", title:{zh:"空庭溫泉 溫泉主題樂園",ja:"空庭温泉 温泉テーマパーク",ko:"소니와 온천 테마파크"}, desc:{zh:"換上傳統浴衣，漫步在安土桃山時代風格的巨型空中日式庭園與足湯",ja:"浴衣に着替え、安土桃山時代を再現した巨大な日本庭園や足湯を楽しむ",ko:"예쁜 유카타를 입고 대형 루프탑 정원과 족욕 즐기기"} }
+    ]
+  },
+  fukuoka: {
+    cat_food: [
+      { id:"fk_f1", icon:"🍜", title:{zh:"一蘭拉麵 博多總本店",ja:"一蘭 博多総本店",ko:"이치란 라멘 하카타 총본점"}, desc:{zh:"整棟紅色大樓！朝聖K書格子單人座位品嚐頂級豚骨湯頭",ja:"ビル丸ごと一蘭！名物の「味集中カウンター」で本場のとんこつを",ko:"건물 전체가 이치란! 독서실 스타일 맛집에서 진한 돈코츠 즐기기"} },
+      { id:"fk_f2", icon:"🍲", title:{zh:"博多華味鳥 水炊地雞鍋",ja:"博多華味鳥 水炊き",ko:"하카타 하나미도리 미즈타키"}, desc:{zh:"膠原蛋白滿滿的濃郁雞白湯，搭配鮮嫩在地地雞與雞肉丸",ja:"コラーゲンたっぷりの濃厚鶏スープで新鮮な地鶏を味わう伝統鍋料理",ko:"콜라겐이 풍부한 진한 닭 육수에 부드러운 닭고기를 넣어 먹는 전통 전골"} },
+      { id:"fk_f3", icon:"🥟", title:{zh:"鐵鍋一口餃子",ja:"博多鉄鍋餃子",ko:"하카타 철판 한입만두"}, desc:{zh:"高溫鐵板呈上外皮金黃焦脆的迷你餃子，多汁爆口",ja:"熱々の鉄板で焼き上げる、皮はパリパリ中はジューシーな小ぶり餃子",ko:"달궈진 철판 위에 나오는 바삭하고 육즙 가득한 한입 크기 군만두"} }
+    ],
+    cat_spot: [
+      { id:"fk_s1", icon:"🛍️", title:{zh:"博多運河城 噴泉水舞",ja:"キャナルシティ博多 噴水ショー",ko:"캐널시티 하카타 분수쇼"}, desc:{zh:"定時展出震撼的3D光雕音樂噴泉秀",ja:"迫力満点のダイナミックな音楽と光の噴水エンターテインメント",ko:"화려한 사운드와 함께 펼쳐지는 대형 3D 매핑 음악 분수 쇼"} },
+      { id:"fk_s2", icon:"⛩️", title:{zh:"太宰府天滿宮",ja:"太宰府天満宮",ko:"다자이후 텐만구"}, desc:{zh:"祈求學業順利的神聖神社，參道上必吃現烤梅枝餅",ja:"学問の神様を祀る神社。参道で売られる熱々の「梅ヶ枝餅」も名物",ko:"학문의 신을 모시는 신사, 상점가에서 파는 따끈한 우메가에모찌 꿀맛"} }
+    ],
+    cat_tour: [
+      { id:"fk_t1", icon:"🏮", title:{zh:"中洲屋台街 傳統路邊攤",ja:"中洲屋台街めぐり",ko:"나카스 야타이 포장마차 거리"}, desc:{zh:"體驗拉麵、關東煮與下班族微醺文化",ja:"川沿いに並ぶ屋台で、ラーメンやおでんを味わい地元の熱気を感じる",ko:"강변 포장마차에서 라멘, 오뎅과 함께 일본 특유의 퇴근길 감성 체험"} },
+      { id:"fk_t2", icon:"⛰️", title:{zh:"由布院＆黑川溫泉一日遊",ja:"湯布院・黒川温泉日帰りツアー",ko:"유후인 & 쿠로카와 온천 일일 투어"}, desc:{zh:"漫步童話般的金鱗湖森林小鎮，午後到祕境黑川溫泉享受頂級入湯體驗",ja:"おとぎ話のような由布院を散策し、黒川温泉で至高の露天風呂を堪能",ko:"동화 같은 유후인 긴린코 호수를 산책하고 고즈넉한 쿠로카와 온천 노천탕 즐기기"} },
+      { id:"fk_t3", icon:"🛶", title:{zh:"柳川 搖櫓遊船體驗",ja:"柳川 どんこ舟川下り",ko:"야나가와 뱃놀이 체험"}, desc:{zh:"聆聽船夫吟唱傳統民謠，乘著小舟穿梭在綠意盎然的古老護城河道中",ja:"船頭さんの歌声を聞きながら、緑豊かな掘割をのんびりと進む川下り",ko:"사공의 전통 민요를 들으며 푸른 나무로 둘러싸인 고전 수로를 따라가는 뱃놀이"} }
+    ]
+  },
+  hokkaido: {
+    cat_food: [
+      { id:"hk_f1", icon:"🦀", title:{zh:"三角市場 爆量海鮮丼",ja:"三角市場 豪快海鮮丼",ko:"산카쿠시장 폭탄 해선동"}, desc:{zh:"整碗鋪滿爆出邊緣的海膽與鮭魚卵，視覺與味覺的雙重震撼",ja:"丼から溢れんばかりの新鮮なウニ、いくら、カニを贅沢に",ko:"그릇 넘치도록 가득 채운 신선한 성게알, 연어알, 게살의 향연"} },
+      { id:"hk_f2", icon:"🍛", title:{zh:"GARAKU 湯咖哩",ja:"スープカレー GARAKU",ko:"가라쿠 스프카레"}, desc:{zh:"秘製辛香料高湯搭配燉到軟嫩的雞腿與大塊溫野菜",ja:"和風ダシと秘伝スパイスが効いたスープに、ゴロゴロ野菜と柔らかなチキン",ko:"진한 감칠맛의 육수와 다양한 채소, 부드러운 닭다리가 들어간 삿포로 스프카레"} },
+      { id:"hk_f3", icon:"🐏", title:{zh:"達摩 成吉思汗烤羊肉",ja:"成吉思汗 だるま",ko:"다루마 징기스칸 양고기"}, desc:{zh:"特製凸緣鐵高帽烤盤，炭火直烤毫無腥味的鮮嫩厚切羊肉",ja:"伝統のジンギスカン鍋で、臭みのない新鮮なマトンを秘伝のタレで食す",ko:"징기스칸 전용 투구 모양 불판에 구워 먹는 잡내 없고 부드러운 양고기"} }
+    ],
+    cat_spot: [
+      { id:"hk_s1", icon:"🌊", title:{zh:"小樽運河 煤氣燈步道",ja:"小樽運河 ガス灯散策",ko:"오타루 운하 가스등 산책"}, desc:{zh:"傍晚點亮昏黃煤氣燈與冬日雪景交織成浪漫畫面",ja:"夕暮れ時にガス灯が灯り、ノスタルジックなレンガ倉庫街を美しく彩る",ko:"노을질 무렵 켜지는 가스등과 옛 붉은 벽돌 창고가 만드는 낭만적인 야경"} },
+      { id:"hk_s2", icon:"🌿", title:{zh:"富良野 富田農場薰衣草",ja:"ファーム富田",ko:"후라노 팜 토미타"}, desc:{zh:"夏季限定的七彩彩色花田毯，美到令人屏息",ja:"夏に広がる見渡す限りの紫のラベンダー畑とカラフルな花々の絨毯",ko:"여름철 펼쳐지는 끝없는 보랏빛 라벤더와 무지갯빛 꽃밭의 대장관"} }
+    ],
+    cat_tour: [
+      { id:"hk_t1", icon:"⛷️", title:{zh:"二世谷 粉雪天堂滑雪體驗",ja:"ニセコ パウダースノー本格スキー",ko:"니세코 파우더스노우 스키"}, desc:{zh:"在鬆軟的頂級粉雪場，由專業教練指導享受飆雪快感",ja:"世界屈指の極上パウダースノーで、プロ指導による爽快スキー体験",ko:"세계 최고 수준의 고운 눈밭에서 전문 강사에게 배우는 활강 스키"} },
+      { id:"hk_t2", icon:"🐧", title:{zh:"旭山動物園＆美瑛青池一日遊",ja:"旭山動物園・美瑛青池一日ツアー",ko:"아사히야마 동물원 & 비에이 청의 호수 투어"}, desc:{zh:"觀賞超萌企鵝散步，並朝聖宛如仙境的神祕青藍色青池",ja:"ペンギンの可愛いお散歩を見学し、神秘的な美瑛の青い池に感動する",ko:"귀여운 펭귄들의 눈길 산책을 관람하고 신비로운 푸른빛의 아오이이케 방문"} },
+      { id:"hk_t3", icon:"🍻", title:{zh:"札幌啤酒博物館 經典試飲行程",ja:"サッポロビール博物館 プレミアムツアー",ko:"삿포로 맥주 박물관 프리미엄 시음 투어"}, desc:{zh:"深入了解日本唯一啤酒博物館的百年歷史，並暢飲現開生啤酒三色組合",ja:"日本唯一のビール博物館で歴史を学び、工場直送の新鮮なビールを試飲",ko:"일본 유일의 맥주 박물관에서 역사를 배우고 갓 짜낸 생맥주 샘플러 시음"} }
+    ]
+  },
+  seoul: {
+    cat_food: [
+      { id:"sl_f1", icon:"🍗", title:{zh:"BHC 炸雞配特調起司醬",ja:"BHCチキン プリンクル",ko:"BHC 치킨 뿌링클"}, desc:{zh:"外皮酥脆到誇張，強烈推薦起司脆皮口味",ja:"衣に魔法のチーズパウダーがかかった大人気チキン",ko:"바삭함의 끝판왕, 달콤 짭조름한 마법의 치즈 가루가 뿌려진 치킨"} },
+      { id:"sl_f2", icon:"🍲", title:{zh:"陳玉華一隻雞",ja:"陳玉華ハルモニタッカンマリ",ko:"진옥화 할매 원조 닭한마리"}, desc:{zh:"東大門巷弄老店，鮮美蒜頭高湯熬煮整隻嫩雞",ja:"タッカンマリの名店。濃厚なニンニク鶏ガラスープで味わう丸鶏",ko:"동대문 골목의 전설적인 노포, 깊고 진한 마늘 육수에 끓여내는 부드러운 닭고기"} },
+      { id:"sl_f3", icon:"🥩", title:{zh:"荒謬的生肉 豬五花吃到飽",ja:"엉터리생고기 サムギョプサル食べ放題",ko:"엉터리생고기 삼겹살 무한리필"}, desc:{zh:"厚度驚人的肥美大豬五花肉在鐵板烤得金黃酥脆，無限量供應",ja:"格安で極厚のサムギョプサルが心ゆくまで楽しめる名店",ko:"두툼한 통삼겹살을 무제한으로 구워 먹는 최고의 가성비 삼겹살 전문점"} }
+    ],
+    cat_spot: [
+      { id:"sl_s1", icon:"⛩️", title:{zh:"景福宮 光化門",ja:"景福宮 光化門",ko:"경복궁 광화문"}, desc:{zh:"韓國五大宮殿之首，定時舉行換崗交接儀式",ja:"朝鮮王朝の正宮。色鮮やかな王宮守門将交代儀式は必見",ko:"조선 시대 제일의 법궁, 전통 복식을 갖춘 수문장 교대 의식 관람"} },
+      { id:"sl_s2", icon:"🏡", title:{zh:"北村韓屋村",ja:"北村韓屋村",ko:"북촌 한옥마을"}, desc:{zh:"完整保留數百棟傳統朝鮮青瓦韓屋",ja:"数百年もの歴史を持つ、美しい伝統的な朝鮮の旧家が集まるエリア",ko:"수백 년 역사의 도심 속 전통 기와집들이 고스란히 보존된 고즈넉한 마을"} },
+      { id:"sl_s3", icon:"🗼", title:{zh:"N首爾塔 觀景台",ja:"Nソウルタワー",ko:"N서울타워"}, desc:{zh:"南山山頂的標誌性地標，掛上浪漫的情人鎖俯瞰首爾夜景",ja:"ソウルの街並みを一望できるランドマーク。恋人たちの愛の南京錠でも有名",ko:"남산 꼭대기의 랜드마크, 밤이 되면 화려하게 빛나는 시티뷰와 사랑의 자물쇠"} }
+    ],
+    cat_tour: [
+      { id:"sl_t1", icon:"👘", title:{zh:"景福宮韓服華麗變裝",ja:"華麗な韓服体験（景福宮）",ko:"경복궁 한복 입기 체험"}, desc:{zh:"換上超精緻的宮廷韓服，免費進入景福宮",ja:"エレガントな伝統韓服に身を包めば、景福宮の入場料が無料に",ko:"아름다운 전통 한복을 차려입고 경복궁 무료 입장 및 이색 스냅 촬영"} },
+      { id:"sl_t2", icon:"🪞", title:{zh:"弘大 韓系星級證件照拍攝",ja:"弘大 韓国風ヘアメイク＆証明写真",ko:"홍대 프리미엄 컬러 증명사진 촬영"}, desc:{zh:"享受一對一精緻韓式妝髮造型與神級修圖技術，打造完美大頭照",ja:"プロによるヘアメイクと神業レタッチで、人生最高の証明写真を撮影",ko:"전문 스타일링 숍에서 헤어 메이크업을 받고 1:1 정밀 보정으로 인생 사진"} },
+      { id:"sl_t3", icon:"🎢", title:{zh:"樂天世界 穿校園制服狂歡",ja:"ロッテワールド 制服レンタル体験",ko:"롯데월드 감성교복 대여 체험"}, desc:{zh:"租借青春感爆棚的韓國高中制服，在市中心室內外樂園玩翻天",ja:"人気の韓国高校制服をレンタルして、可愛いアトラクションで映え写真を撮る",ko:"예쁜 예고 스타일 교복을 대여해 입고 석촌호수 위 매직아일랜드에서 인생샷"} }
+    ]
+  },
+  busan: {
+    cat_food: [
+      { id:"bs_f1", icon:"🐷", title:{zh:"西面 豬肉湯飯",ja:"西面 豚クッパ",ko:"서면 돼지국밥"}, desc:{zh:"大火熬製清甜白湯，鋪滿嫩豬肉片，釜山魂料理",ja:"釜山名物！じっくり煮込んだ白濁スープにジューシーな豚肉がたっぷり",ko:"부산의 소울푸드, 진하게 우려낸 육수에 야들야들한 돼지고기가 듬뿍"} },
+      { id:"bs_f2", icon:"🍜", title:{zh:"開琴麥麵 冰鎮消暑麵",ja:"개금밀면 냉밀면",ko:"개금밀면 물밀면"}, desc:{zh:"釜山特有小麥冷麵，碎冰牛骨高湯拌入特製辣醬，Q彈爽口",ja:"釜山発祥の小麦冷麺。シャリシャリスープとピリ辛タレが相性抜群",ko:"부산 대표 향토음식, 살얼음 동동 띄운 육수와 매콤한 양념장의 시원한 조화"} },
+      { id:"bs_f3", icon:"🥘", title:{zh:"海田烤腸 鹽燒調味半半",ja:"海田 焼きコプチャン",ko:"혜전곱창 돼지막창 구이"}, desc:{zh:"富平市場人氣老店，外焦內軟的肥美豬大腸，搭配起司沾醬超邪惡",ja:"外はカリカリ中はジューシーな豚ホルモン。とろけるチーズに絡めて",ko:"연탄불에 구워 불향 가득한 막창, 고소한 치즈에 찍어 먹는 별미"} }
+    ],
+    cat_spot: [
+      { id:"bs_s1", icon:"🚃", title:{zh:"海雲台 藍線空中膠囊列車",ja:"海雲台 スカイカプセル",ko:"해운대 블루라인파크 스카이캡슐"}, desc:{zh:"超可愛馬卡龍微型小火車，身旁就是汪洋大海",ja:"カラフルでレトロなミニ車両から、青い海をのんびり見下ろす絶景",ko:"동화 속 같은 미니미 열차를 타고 푸른 바다를 바로 옆에서 감상하기"} },
+      { id:"bs_s2", icon:"🏡", title:{zh:"甘川洞文化村",ja:"甘川文化村",ko:"감천문화마을"}, desc:{zh:"沿著山坡整齊排列的彩色階梯式房屋，尋找小王子與狐狸的背影",ja:"「釜山のマチュピチュ」と称される、アートに彩られたカラフルな斜面の街",ko:"산자락을 따라 늘어선 알록달록한 파스텔톤 집들, 어린왕자 포토존이 인기"} },
+      { id:"bs_s3", icon:"⛩️", title:{zh:"海東龍宮寺",ja:"海東龍宮寺",ko:"해동용궁사"}, desc:{zh:"罕見座落於海邊懸崖峭壁上的佛寺，伴隨海浪拍打聲顯得無比神聖",ja:"波が打ち寄せる海岸の岩壁に建てられた、韓国でも珍しい美しい寺院",ko:"파도가 철썩이는 바닷가 절벽 위에 세워진 신비롭고 웅장한 사찰"} }
+    ],
+    cat_tour: [
+      { id:"bs_t1", icon:"🛳️", title:{zh:"五六島 天空步道巡禮",ja:"五六島 スカイウォーク",ko:"오륙도 스카이워크 투어"}, desc:{zh:"全透明玻璃鞋底直踩海面萬丈懸崖",ja:"足元は全面ガラス張り！海の上の崖に突き出たスリリングな歩道",ko:"바다 위 절벽으로 뻗은 투명 유리판 위를 걸으며 느끼는 아찔한 스릴"} },
+      { id:"bs_t2", icon:"⛵", title:{zh:"廣安里 豪華遊艇奢華夜遊",ja:"広安里 ダイヤモンドブリッジヨットツアー",ko:"광안리 요트 투어"}, desc:{zh:"躺在豪華遊艇網床上，一邊品嚐免費香檳，一邊近距離觀賞廣安大橋燈光秀",ja:"ヨットの上でシャンパンを片手に、広安大橋の美しいイルミネーションを望む",ko:"럭셔리 요트 위에서 샴페인을 마시며 광안대교 다이아몬드 브릿지 야경 감상"} },
+      { id:"bs_t3", icon:"🚡", title:{zh:"松島 海上水晶纜車",ja:"松島 海上ケーブルカー",ko:"송도 해상케이블카 크리스탈"}, desc:{zh:"搭乘全透明底座的纜車跨越海面，直達岩南公園探索神祕巨型恐龍",ja:"足元がスケルトンのケーブルカーで海を渡り、大迫力のパノラマを楽しむ",ko:"바닥이 투명한 크리스탈 크루즈를 타고 바다 위를 가로지르는 짜릿한 비행"} }
+    ]
+  },
+  jeju: {
+    cat_food: [
+      { id:"jj_f1", icon:"🐖", title:{zh:"黑豬肉一條街 碳烤五花肉",ja:"黒豚通り 炭火焼きサムギョプサル",ko:"흑돼지거리 숯불구이"}, desc:{zh:"在地特產黑豬肉，厚切木炭直火烤出驚人油脂",ja:"済州名物の黒豚。厚切りの肉を炭火でジューシーに焼き上げる",ko:"제주 대표 흑돼지, 두툼한 삼겹살을 참숯 직화로 구워 육즙 가득 맛보기"} },
+      { id:"jj_f2", icon:"🍜", title:{zh:"姊妹麵條 濃郁黑豬肉湯麵",ja:"姉妹国수 豚肉麺",ko:"자매국수 고기국수"}, desc:{zh:"濟州島必吃傳統麵食，濃白豬大骨湯底配上厚切黑豬肉片",ja:"済州の郷土料理。まろやかな豚骨スープにモチモチの麺と豚肉がのった一品",ko:"진한 사골 육수에 중면과 쫄깃한 수육을 얹어 내는 전통 고기국수"} },
+      { id:"jj_f3", icon:"🦪", title:{zh:"明進鮑魚 鮮美石鍋飯",ja:"あわび粥・焼きあわび",ko:"명진전복 전복돌솥밥"}, desc:{zh:"用新鮮鮑魚內臟與滿滿鮑魚片熬煮的極致鮮甜石鍋飯",ja:"新鮮なあわびを贅沢に使用。磯の香りが口いっぱいに広がる石窯ご飯",ko:"수요미식회 인증 맛집, 내장으로 볶아낸 고소한 밥 위에 전복이 듬뿍"} }
+    ],
+    cat_spot: [
+      { id:"jj_s1", icon:"🌿", title:{zh:"城山日出峰",ja:"城山日出峰",ko:"성산일출봉"}, desc:{zh:"海底火山爆發形成的巨大綠色皇冠要塞，世界自然遺產",ja:"海底火山爆発で誕生した、巨大な王冠のような形をした世界自然遺産",ko:"푸른 바다 위 솟아오른 거대한 왕관 모양의 성산 화산구 등반"} },
+      { id:"jj_s2", icon:"🏝️", title:{zh:"牛島 微風自行車環島",ja:"牛島（ウド）",ko:"우도 섬 투어"}, desc:{zh:"搭乘渡輪前往島中之島，品嚐招牌花生冰淇淋與純白沙灘景緻",ja:"コバルトブルーの海に囲まれた美しい島。名物のピーナッツソフトは必食",ko:"우도산 땅콩아이스크림을 맛보며 산호사 해변을 달리는 힐링 섬 투어"} }
+    ],
+    cat_tour: [
+      { id:"jj_t1", icon:"🍊", title:{zh:"濟州柑橘園 採摘手工體驗",ja:"済州みかん狩り体験園",ko:"제주 감귤 체험 농장"}, desc:{zh:"親手摘採多汁香甜黃金柑橘，現採現吃",ja:"甘くてみずみずしい済州特産のみかんを自分の手で収穫して食べ放題",ko:"새콤달콤한 제주 노지 감귤을 직접 수확하고 마음껏 맛보는 힐링 체험"} },
+      { id:"jj_t2", icon:"🐴", title:{zh:"漢拏山 馬場騎馬奔馳體驗",ja:"馬場乗馬体験（ハルラ山）",ko:"한라산 초원 승마 체험"}, desc:{zh:"在漢拏山腳下的遼闊綠色草原上，穿上裝備體驗大自然騎行",ja:"広大な大草原の中、プロの指導のもとで爽快な乗馬体験を楽しむ",ko:"한라산의 푸른 초원을 배경으로 훈련된 말과 함께 달리는 이색 액티비티"} },
+      { id:"jj_t3", icon:"🤿", title:{zh:"西歸浦 海女傳統潛水觀摩",ja:"海女の伝統潜水見学ツアー",ko:"제주 해녀 물질 공연 관람"}, desc:{zh:"親眼見證聯合國教科文組織遺產——濟州海女不帶氧氣瓶徒手潛入海中捕撈",ja:"ユネスコ無形文化遺産に登録された海女さんの驚異の潜水技術を間近で見学",ko:"유네스코 유산으로 등재된 제주 해녀들의 맨몸 물질을 관람하고 갓 잡은 해산물 맛보기"} }
+    ]
+  },
+  taipei: {
+    cat_food: [
+      { id:"tp_f1", icon:"🥟", title:{zh:"鼎泰豐 經典小籠包",ja:"鼎泰豊 小籠包",ko:"딘타이펑 소롱포"}, desc:{zh:"黃金18摺極薄外皮，爆漿鮮美肉汁精緻無比",ja:"美しく刻まれた18本のひだ。肉汁がジュワッと溢れ出る世界のディンタイフォン",ko:"황금 18주름의 얇은 피 속, 진하고 뜨거운 육즙이 폭발하는 세계적인 만두"} },
+      { id:"tp_f2", icon:"🥩", title:{zh:"林東芳牛肉麵",ja:"林東芳牛肉麵",ko:"임동방 뉴로우면"}, desc:{zh:"獨門中藥熬製湯頭，加入招牌特製牛油讓美味層次昇華",ja:"漢方スープと自家製牛脂タレが味の決め手。大人気老舗牛肉麺",ko:"한약재를 넣고 달인 진한 육수에 특제 우유 소스를 첨가해 먹는 명품 우육면"} },
+      { id:"tp_f3", icon:"🍧", title:{zh:"思慕昔 芒果雪花冰",ja:"スムージー プレミアムマンゴーかき氷",ko:"스무시 하우스 망고빙수"}, desc:{zh:"永康街地標甜點，細緻雪花冰磚堆疊爆量大塊香甜芒果肉",ja:"口の中でとろけるふわふわのミルク氷に、完熟マンゴーがこれでもかとトッピング",ko:"부드러운 대만식 대접 눈꽃빙수 위에 대형 망고가 아낌없이 올라간 디저트"} }
+    ],
+    cat_spot: [
+      { id:"tp_s1", icon:"🏢", title:{zh:"台北 101 觀景台",ja:"台北101 展望台",ko:"타이베이 101 전망대"}, desc:{zh:"直達89樓阻尼器空中平台，俯瞰整個台北盆地",ja:"超高速エレベーターで89階へ！巨大なダンパーと盆地のパノラマに圧倒",ko:"초고속 엘리베이터로 89층 도착! 거대한 댐퍼와 도시 전경 내려다보기"} },
+      { id:"tp_s2", icon:"🏛️", title:{zh:"國立故宮博物院",ja:"国立故宮博物院",ko:"국립고궁박물원"}, desc:{zh:"收藏中華五千年歷史精華，必看翠玉白菜與肉形石",ja:"中国5000年の歴史的至宝が集結。「翠玉白菜」や「肉形石」は必見",ko:"세계 4대 박물관 중 하나, 취옥백채와 육형석 등 수많은 보물 전시"} }
+    ],
+    cat_tour: [
+      { id:"tp_t1", icon:"🏮", title:{zh:"九份老街 與十分放天燈一日遊",ja:"九份・十分ノスタルジック一日ツアー",ko:"지우펀 & 스펀 일일 투어"}, desc:{zh:"漫步神隱少女風山城小巷，在鐵道旁寫下心願放天燈",ja:"レトロな情緒漂う九份の街並みと、十分の線路沿いでのランタン上げ体験",ko:"애니메이션 감성의 산골 마을 지우펀 산책과 기찻길 옆 소원 천등 날리기"} },
+      { id:"tp_t2", icon:"♨️", title:{zh:"北投 頂級日式會館溫泉泡湯",ja:"北投 温泉旅館日帰り入浴",ko:"베이투 온천 리조트 대중탕 체험"}, desc:{zh:"探訪北投溫泉博物館與地熱谷的白煙裊裊，並在頂級日式會館享受白磺泉療癒",ja:"地熱谷の湯けむりを眺め、高級リゾートで名物の白硫黄泉に癒される",ko:"지열곡의 신비로운 유황 연기를 감상하고 고급 온천 호텔에서 즐기는 노천욕"} },
+      { id:"tp_t3", icon:"🍍", title:{zh:"郭元益 鳳梨酥手作 DIY",ja:"郭元益 パイナップルケーキ手作り体験",ko:"곽원익 펑리수 만들기 DIY 체험"}, desc:{zh:"百年老店餅藝師傅親自指導，從揉麵糰到包餡，親手烘焙經典鳳梨酥",ja:"老舗の職人が伝授！台湾名物パイナップルケーキを粉から手作りする楽しい体験",ko:"대만 최고의 기념품 펑리수를 반죽부터 굽기까지 직접 해보는 베이킹 클래스"} }
+    ]
+  },
+  hualien: {
+    cat_food: [
+      { id:"hl_f1", icon:"🥟", title:{zh:"公正街蒸餃 小籠包",ja:"公正包子店 小籠包",ko:"공정바오쯔 고기만두"}, desc:{zh:"厚實Q彈帶甜味的外皮，高CP值在地爆汁首選",ja:"モチモチでほんのり甘い厚皮に包まれた肉まん",ko:"두툼하고 쫄깃한 만두피에 달콤 짭조름한 육즙이 가득한 가성비 맛집"} },
+      { id:"hl_f2", icon:"🫓", title:{zh:"老牌炸蛋蔥油餅",ja:"炸蛋葱油餅",ko:"올드브랜드 자단총유병"}, desc:{zh:"復興街黃車神級點心，高溫酥炸麵皮包裹爆漿半熟蛋",ja:"高温の油で一気に揚げるサクサク葱油餅。中から半熟卵がとろーり",ko:"기름에 튀겨내 겉은 바삭하고 속은 반숙 계란이 톡 터지는 대만식 호떡"} }
+    ],
+    cat_spot: [
+      { id:"hl_s1", icon:"🏔️", title:{zh:"太魯閣 燕子口步道",ja:"太魯閣 燕子口歩道",ko:"타로코 협곡 연자구 보도"}, desc:{zh:"大理石巨型峽谷，氣勢磅礴",ja:"大自然が削り出した大理石の巨大な峡谷。息をのむ大パノラマ",ko:"대자연이 조각한 대리석 절벽과 거대한 협곡이 주는 압도적인 웅장함"} },
+      { id:"hl_s2", icon:"🌊", title:{zh:"七星潭 礫石海灘",ja:"七星潭",ko:"칠성탄 해변"}, desc:{zh:"絕美弧形海灣，坐在圓潤鵝卵石灘上聆聽太平洋海浪聲",ja:"美しい弧を描く海岸線。丸みを帯びた小石が広がるビーチで波の音を聴く",ko:"둥글둥글한 자갈들이 깔린 에메랄드빛 해변에서 즐기는 바다 멍 때리기"} },
+      { id:"hl_s3", icon:"🛤️", title:{zh:"貨櫃屋星巴克 洄瀾門市",ja:"コンテナスターバックス 洄瀾店",ko:"화롄 컨테이너 스타벅스"}, desc:{zh:"由世界知名建築師隈研吾設計，白色交錯貨櫃極具現代感",ja:"建築家・隈研吾氏がデザイン。白いコンテナが交差する個性派スタバ",ko:"세계적인 건축가 쿠마 켄고가 디자인한 새하얀 컨테이너 조합의 감성 카페"} }
+    ],
+    cat_tour: [
+      { id:"hl_t1", icon:"🛶", title:{zh:"清水斷崖 清晨獨木舟",ja:"清水断崖 サンライズカヤック体験",ko:"청수단애 일출 카약 체험"}, desc:{zh:"在太平洋第一線海景中划行，迎接絕美日出",ja:"雄大な大平洋に漕ぎ出し、断崖絶壁の後ろから上る美しい朝日を迎える",ko:"웅장한 절벽 아래 태평양 바다로 나아가 온몸으로 맞이하는 황홀한 일출"} },
+      { id:"hl_t2", icon:"🐬", title:{zh:"花蓮港 太平洋賞鯨生態之旅",ja:"花蓮港 ホエールウォッチングツアー",ko:"화롄항 태평양 돌고래 & 고래 감상 투어"}, desc:{zh:"搭乘專業賞鯨船出海，看成群的飛旋海豚在太平洋湛藍海面上跳躍起舞",ja:"プロの遊覧船で出海！高確率で遭遇するイルカたちのダイナミックなジャンプ",ko:"크루즈를 타고 나가 바다 위를 자유롭게 뛰어노는 돌고래 떼를 만나는 생태 관광"} },
+      { id:"hl_t3", icon:"🌲", title:{zh:"大農大富 平地森林單車慢活",ja:"大農大富 森林サイクリングツアー",ko:"다농다푸 평지삼림 자전거 힐링 투어"}, desc:{zh:"漫步在台灣首座平地森林園區，騎單車穿梭在宛如龍貓隧道的滿天綠蔭中",ja:"広大な森林公園。まるでトトロのトンネルのような緑の並木道を自転車で走る",ko:"마치 토토로 수풀 터널 같은 울창한 자전거 도로를 달리며 즐기는 산림욕"} }
+    ]
+  },
+  tainan: {
+    cat_food: [
+      { id:"tn_f1", icon:"🥩", title:{zh:"文章牛肉湯 現燙溫體牛",ja:"文章牛肉湯 生牛肉スープ",ko:"원장뉴로우탕 소고기탕"}, desc:{zh:"新鮮台南現宰溫體牛，直接澆上滾燙高湯的極致鮮甜",ja:"新鮮な国産生牛肉に熱々スープを注ぐだけ。肉の甘みが極限まで引き立つ",ko:"새벽에 잡은 신선한 소고기에 뜨거운 육수를 부어 맛보는 극강의 담백함"} },
+      { id:"tn_f2", icon:"🦪", title:{zh:"同記安平豆花",ja:"同記安平豆花",ko:"안평 동지더우화"}, desc:{zh:"遵循古法製造的細緻香綿傳統豆花，強烈推薦加入香濃黑糖水",ja:"厳選された大豆を使用。なめらかな舌触りと素朴な甘みが広がる伝統スイーツ",ko:"입안에서 부드럽게 부서지는 전통 순두부 푸딩, 달콤한 팥이나 펄 토핑 추가"} },
+      { id:"tn_f3", icon:"🍚", title:{zh:"赤崁擔仔麵",ja:"赤嵌担仔麺",ko:"담자면"}, desc:{zh:"百年傳承小吃，Q彈油麵淋上特製慢火熬煮鮮美肉燥與鮮蝦",ja:"台南伝統の小吃。風味豊かな肉そぼろとエビのダシが効いた名物麺料理",ko:"다진 고기 소스와 새우를 얹어 내는 깊은 맛의 대만 남부 전통 국수 요리"} }
+    ],
+    cat_spot: [
+      { id:"tn_s1", icon:"🏛️", title:{zh:"奇美博物館",ja:"奇美博物館",ko:"치메이 박물관"}, desc:{zh:"純白希臘西洋神話宮殿建築，典藏無數名琴與西洋藝術",ja:"ギリシャ神話の宮殿を彷彿とさせる純白の建物。世界有数の名琴コレクション",ko:"유럽풍의 순백색 공원과 궁전 건물, 수많은 소장품을 자랑하는 예술 박물관"} },
+      { id:"tn_s2", icon:"🏯", title:{zh:"安平古堡",ja:"安平古堡",ko:"안평고보"}, desc:{zh:"台灣最古老的荷蘭式城堡遺跡，見證台南400年歷史興衰",ja:"オランダ人によって建てられた台湾最古の城跡。歴史を感じる赤レンガの壁",ko:"과거 네덜란드인들이 지은 대만에서 가장 오래된 요새 유적지"} }
+    ],
+    cat_tour: [
+      { id:"tn_t1", icon:"🛶", title:{zh:"四草綠色隧道 亞馬遜竹筏",ja:"四草緑のトンネル マングローブ筏下り",ko:"스차오 녹색터널 뗏목 유람"}, desc:{zh:"搭乘古早竹筏穿梭在紅樹林交織而成的綠色夢幻隧道",ja:"「台湾のミニアマゾン」と呼ばれる、マングローブが生い茂る幻想的な緑の回廊へ",ko:"'대만의 미니 아마존'이라 불리는 맹그로브 숲의 초록빛 터널을 뗏목 타고 탐험"} },
+      { id:"tn_t2", icon:"🏮", title:{zh:"神農街 老街復古旗袍體驗",ja:"神農街 レトロチャイナドレス体験",ko:"선농제 감성 치파오 대여 스냅 촬영"}, desc:{zh:"換上古典旗袍或中山裝，踏在木造老街與紅燈籠下，拍出時光倒流的絕美大片",ja:"チャイナドレスを纏い、古い木造建築や赤提灯が美しいノスタルジックな路地を歩く",ko:"아름다운 치파오를 입고 청나라 시대 감성이 남아있는 홍등 골목길 야간 출사"} },
+      { id:"tn_t3", icon:"🏺", title:{zh:"安平陶坊 手作拉坯體驗",ja:"安平陶坊 伝統ろくろ陶芸体験",ko:"안평 도예 공방 도자기 물레 체험"}, desc:{zh:"在陶藝大師指導下，親手玩泥巴體驗傳統拉坯，燒製專屬於自己的台南紀念陶杯",ja:"ろくろを回して自分だけのオリジナル陶器を作る、安平老街の人気アート体験",ko:"물레를 돌려 나만의 도자기 컵이나 접시를 직접 빚어보는 유니크한 전통 체험"} }
+    ]
+  },
+  kaohsiung: {
+    cat_food: [
+      { id:"kh_f1", icon:"🍧", title:{zh:"渡船頭 海之冰大碗冰",ja:"渡船頭 海之冰 ジャンボかき氷",ko:"구산 하이지빙 대형 빙수"}, desc:{zh:"首創倍數巨型水果大碗剉冰，盛夏解暑必備",ja:"何倍もの大きさを選べる元祖大皿かき氷！新鮮なフルーツが山盛り",ko:"친구들과 다 함께 나눠 먹는 거대한 크기, 제철 과일이 듬뿍 쌓인 과일 빙수"} },
+      { id:"kh_f2", icon:"🦆", title:{zh:"鴨肉珍 招牌鴨肉飯",ja:"鴨肉珍 鴨肉飯",ko:"야로우전 오리고기덮밥"}, desc:{zh:"鹽埕區一甲子老店，香嫩切片鴨肉淋上厚重帶甜的古法肉燥醬汁",ja:"ジューシーな鴨肉と濃厚な肉そぼろを豪快にのせた大人気ご飯料理",ko:"60년 전통의 오리고기 전문점, 훈제 오리고기 위에 짭조름한 소스가 일품"} },
+      { id:"kh_f3", icon:"🍲", title:{zh:"港園牛肉麵 乾拌拉麵",ja:"港園牛肉麵",ko:"강원 우육면"}, desc:{zh:"傳承數十年的驚人彈牙麵條，均勻拌入香濃豬油與厚切牛腱肉",ja:"モチモチの汁なし太麺に、じっくり煮込んだ柔らか牛スジが絶品",ko:"국물 없는 비빔 우육면이 시그니처, 쫄깃한 면발과 단짠 쇠고기의 만남"} }
+    ],
+    cat_spot: [
+      { id:"kh_s1", icon:"🌉", title:{zh:"駁二藝術特區",ja:"駁二アート特区",ko:"보얼예술특구"}, desc:{zh:"老舊海港倉庫完美蛻變成前衛藝術、市集與輕軌交織基地",ja:"古い港の倉庫街が、おしゃれなアート、現代彫刻、マーケットの拠点へ再生",ko:"오래된 항구 창고가 예술적인 조형물, 수공예 장터, 트램이 오가는 문화공간으로 변신"} },
+      { id:"kh_s2", icon:"🎡", title:{zh:"大港橋 旋轉開合秀",ja:"大港橋",ko:"다강교 전망대"}, desc:{zh:"全台首座水平旋轉景觀橋，定時轉動開合，科技感十足",ja:"台湾初の水平回転する美しい橋。船の往来に合わせてダイナミックに開閉",ko:"대만 최초의 수평 회전식 다리, 특정 시간마다 다리가 돌아가는 이색 볼거리"} }
+    ],
+    cat_tour: [
+      { id:"kh_t1", icon:"🚢", title:{zh:"旗津渡輪 烤小卷單車半日遊",ja:"旗津フェリー＆イカ焼きサイクリング",ko:"치진섬 페리 & 오징어구이 자전거 투어"}, desc:{zh:"搭乘橫跨海港的渡輪，在旗津老街品嚐炭烤小卷並踩單車",ja:"フェリーで近くの島へ。名物の炭火焼きイカを頬張りながらサイクリング",ko:"페리를 타고 들어간 섬에서 숯불 오징어구이를 맛보며 해안 도로 자전거 라이딩"} },
+      { id:"kh_t2", icon:"🚠", title:{zh:"崗山之眼 天空廊道高空漫步",ja:"崗山の眼 雲上のスカイウォーク",ko:"강산의 눈 하늘 회랑 스카이워크"}, desc:{zh:"站在提琴造型的懸空吊橋頂端，極致俯瞰阿公店水庫與高雄市區地平線",ja:"バイオリンをモチーフにした空中吊り橋から、広大なダムや市街地を遠望",ko:"바이올린 모양의 거대 교량 위 투명 유리 바닥에서 아찔한 도시 파노라마 뷰 보기"} },
+      { id:"kh_t3", icon:"🏮", title:{zh:"美濃 客家紙傘彩繪工藝體驗",ja:"美濃 客家伝統油紙傘絵付け体験",ko:"메이농 객가 문화 종이우산 채색 체험"}, desc:{zh:"深入傳統客家小鎮，聽文化故事並親手在純白油紙傘上揮毫彩繪留念",ja:"客家の郷土文化に触れ、伝統の油紙傘に好きな絵や文字を描くワークショップ",ko:"대만 전통 객가 마을에서 기름종이 우산 위에 나만의 그림을 그려보는 예술 클래스"} }
+    ]
+  }
+};
+
+// =====================================================
+// 泛用行程庫（不重複、可洗牌）
+// =====================================================
+const GENERIC_SLOTS_POOL = {
+  morning: [
+    { icon:"☕", title:{zh:"造訪當地特色獨立咖啡館",ja:"地元の隠れ家カフェを訪問",ko:"로컬 감성 골목 카페 방문"}, desc:{zh:"品嚐店主親自烘焙的豆子，一邊規劃今日自由行路線。",ja:"こだわりの自家焙煎珈琲を味わいながら、本日のルートを確認。",ko:"직접 로스팅한 원두 커피를 마시며 오늘 여유로운 일정을 시작합니다."} },
+    { icon:"🌿", title:{zh:"前往城市中央綠地森林公園散步",ja:"都市のセントラルパークを散策",ko:"도심 속 대형 공원 산책"}, desc:{zh:"享受清晨微風與在地居民的日常律動，拍照打卡留念。",ja:"朝の新鮮な空気を吸いながら、地元の人々の日常に溶け込む。",ko:"상쾌한 아침 공기를 마시며 산책하고 푸른 풍경을 배경으로 사진 촬영."} },
+    { icon:"🛍️", title:{zh:"悠閒漫步在地文創復古雜貨街區",ja:"レトロな雑貨街をぶらり",ko:"아기자기한 소품샵 거리 탐방"}, desc:{zh:"尋找隱藏在巷弄中的手工藝品店，挑選精緻紀念品。",ja:"路地裏のハンドメイドショップで、ユニークな雑貨を見つける。",ko:"골목 구석구석 숨겨진 개성 넘치는 수공예품과 기념품을 구경합니다."} },
+    { icon:"🏛️", title:{zh:"參觀當代藝術美術館展覽",ja:"現代美術館でアート鑑賞",ko:"현대 미술관 갤러리 전시 관람"}, desc:{zh:"欣賞前衛藝術家的視覺衝擊，提升旅行的心靈質感。",ja:"最先端のアートに触れ、旅の感性を刺激するクリエイティブな時間。",ko:"감각적인 현대 미술 작품들을 감상하며 여유롭고 지적인 오전을 가집니다."} },
+    { icon:"🥐", title:{zh:"朝聖在地排隊烘焙坊享用歐式早午餐",ja:"人気ベーカリーで焼きたて朝食",ko:"줄 서서 먹는 베이커리 맛집 크루아상"}, desc:{zh:"剛出爐的酥脆可頌搭配香濃拿鐵，開啟美好的一天。",ja:"香ばしい焼きたてクロワッサンとラテで贅沢なモーニングタイム。",ko:"갓 구운 따끈한 빵 냄새와 고소한 커피로 든든하게 아침 식사."} },
+    { icon:"🏪", title:{zh:"逛在地傳統早市體驗最道地的民情",ja:"ローカルな朝市で地元文化を体感",ko:"현지 활력 넘치는 전통 아침 시장 구경"}, desc:{zh:"看著小販叫賣，品嚐最新鮮的現切水果與平民點心。",ja:"活気ある朝市で、もぎたての果物やローカルフードを買い食い。",ko:"상인들의 활기찬 에너지를 느끼고 가성비 좋은 길거리 간식 맛보기."} },
+    { icon:"📸", title:{zh:"走訪特色復古建築群進行街頭攝影",ja:"レトロ建築巡りとストリートスナップ",ko:"레트로 감성 건축물 스트릿 스냅 촬영"}, desc:{zh:"尋找光影交織的歷史牆面，留下最具故事感的旅行穿搭照。",ja:"歴史あるモダン建築のファサードを背景に、SNS映えする写真を撮影。",ko:"오래된 건축물의 독특한 창가와 골목 사이에서 인생 사진을 남깁니다."} },
+    { icon:"🚲", title:{zh:"租借城市公共自行車沿著河岸騎行",ja:"レンタサイクルでリバーサイドをサイクリング",ko:"공공 자전거를 대여해 시원한 강변 라이딩"}, desc:{zh:"涼風徐徐吹來，沿途欣賞橫跨兩岸的雄偉橋樑景致。",ja:"川沿いのサイクリングロードを走り、広大な景色を肌で感じる。",ko:"강바람을 맞으며 연인 또는 친구와 함께 활기차게 페달을 밟아봅니다."} },
+    { icon:"🗺️", title:{zh:"探訪當地歷史悠久的民俗文物老街",ja:"歴史ある老街を探索",ko:"전통과 역사가 깃든 민속 문화 거리 탐방"}, desc:{zh:"踩在紅磚瓦片路上，尋找數十年傳承的老字號工藝鋪。",ja:"古い赤レンガの街並みを歩き、昔ながらの工藝品店をのぞく。",ko:"세월의 흔적이 묻어나는 골목길에서 장인들의 오래된 상점을 발견합니다."} },
+    { icon:"🧁", title:{zh:"外帶高顏值法式甜點到公園草皮野餐",ja:"映えスイーツをテイクアウトして芝生でピクニック",ko:"예쁜 디저트를 포장해 잔디밭 위 미니 야외 피크닉"}, desc:{zh:"鋪上格紋野餐墊，吹著風享用精緻的午茶糕點。",ja:"お洒落なタルトを持ち寄り、公園の緑の中で贅沢なひととき。",ko:"피크닉 매트를 펴고 로컬 스윗츠를 맛보며 완벽한 오전을 기록합니다."} },
+    { icon:"💎", title:{zh:"探訪小眾新銳服飾設計師買手店",ja:"インディーズデザイナーのセレクトショップ巡り",ko:"신진 디자이너 편집샵 쇼핑"}, desc:{zh:"尋找不輕易撞衫的質感服飾，與店員聊聊穿搭概念。",ja:"最先端のトレンドアイテムやユニークな服飾を見つける。",ko:"개성 있고 감각적인 독창적 패션 아이템을 시착해보고 득템합니다."} },
+    { icon:"🚢", title:{zh:"前往老舊碼頭改建的工業風臨海園區",ja:"古い港湾をリノベしたウォーターフロントへ",ko:"부두 창고를 개조한 인더스트리얼 해변 공원 탐방"}, desc:{zh:"紅磚、鐵件與湛藍大海交織，是極佳的文青美照誕生地。",ja:"赤レンガと海のコントラストが美しい、おしゃれなリノベエリア。",ko:"낡은 화물 부두가 세련된 문화 공간으로 탈바꿈한 거리를 걷습니다."} }
+  ],
+  lunch: [
+    { icon:"🍱", title:{zh:"品嚐精緻商業定食餐盒",ja:"ボリューム満点のご当地ビジネス定食",ko:"정갈하고 깔끔한 현지식 비즈니스 정식"}, desc:{zh:"主菜配上精緻小菜與熱湯，美味又極具高性價比。",ja:"メイン料理に豊富な副菜とスープが付いた大満足のランチ。",ko:"메인 요리와 정성 가득한 반찬들이 함께 나오는 든든한 로컬 백반."} },
+    { icon:"🍔", title:{zh:"造訪在地美式手工漢堡排專賣店",ja:"肉汁溢れるグルメバーガーショップ",ko:"육즙 가득한 수제 버거 & 감자튀김"}, desc:{zh:"炭烤多汁厚切牛排肉搭配融化起司，極度邪惡滿足。",ja:"香ばしいジューシーな厚切りパティととろけるチーズが絶品。",ko:"불향을 입힌 두툼한 패티와 부드러운 치즈, 시원한 탄산음료의 조합."} },
+    { icon:"🍛", title:{zh:"尋找巷弄內隱藏版熟成咖哩專賣店",ja:"隠れ家風の本格熟成カレーライス",ko:"골목 안 깊은 맛의 숙성 카레 덮밥"}, desc:{zh:"香氣濃郁的慢火熬煮醬汁，佐以軟嫩肉塊與溫泉蛋。",ja:"じっくり煮込んだコク深いルーに、トロトロの温泉卵をトッピング。",ko:"수일간 숙성해 깊은 감칠맛을 내는 카레 위에 바삭한 토핑을 얹어 식사."} },
+    { icon:"🍲", title:{zh:"享用傳統老字號砂鍋家庭料理",ja:"老舗の土鍋煮込み家庭料理を堪能",ko:"할머니 손맛 따끈한 뚝배기 가정식"}, desc:{zh:"熱氣騰騰的煲湯搭配香Q米飯，溫暖旅人的胃與靈魂。",ja:"アツアツの土鍋で運ばれるスープは、旅の疲れを癒やす優しい味。",ko:"보글보글 끓는 뚝배기에 담긴 깊은 국물 요리로 정성스러운 점심."} },
+    { icon:"🥩", title:{zh:"朝聖排隊爆棚的現炸豬排專門店",ja:"行列の絶えない極上とんかつ専門店へ",ko:"바삭함의 정수, 프리미엄 겉바속촉 돈카츠"}, desc:{zh:"外皮金黃酥脆、內裡粉嫩多汁，沾上現磨芝麻醬超美味。",ja:"サクサクの衣の中に、肉汁あふれるジューシーなブランド豚。",ko:"선홍빛 육즙이 감도는 부드러운 등심 안심 카츠에 와사비를 얹어 한입."} },
+    { icon:"🥗", title:{zh:"在時尚輕食餐廳享用高顏值健康沙拉碗",ja:"お洒落なカフェでヘルシーなアボカドサラダボウル",ko:"트렌디한 비주얼의 건강 아보카도 샐러드 볼"}, desc:{zh:"繽紛的有機時令蔬果、藜麥與炙烤雞胸肉，清爽無負擔。",ja:"新鮮な野菜とスーパーフード、グリルチキンを特製ドレッシングで。",ko:"신선한 유기농 채소와 메인 토핑이 어우러진 가볍고 깔끔한 식사."} },
+    { icon:"🍜", title:{zh:"前往老城區品嚐傳承三代的私房手工麵",ja:"地元で愛される秘伝の手打ち麺をすする",ko:"30년 전통의 깊은 육수 손칼국수"}, desc:{zh:"口感極具彈性的手打麵條，吸附飽滿的濃郁經典高湯。",ja:"コシの強い手打ち麺が、秘伝のダシと絡み合う至福の一杯。",ko:"쫄깃한 면발과 깊게 우려낸 육수가 일어나는 최고의 면 요리."} },
+    { icon:"🍤", title:{zh:"享用現點現炸、金黃堆疊的天婦羅丼飯",ja:"揚げたてサクサクの豪華天丼に舌鼓",ko:"바삭한 튀김이 산더미처럼 쌓인 일품 텐동"}, desc:{zh:"大蝦與季節蔬菜炸得輕盈酥脆，淋上特製甘甜醬汁。",ja:"大きな海老と旬の野菜天ぷらに、甘辛いタレが染み込んだ極上の丼。",ko:"주문 즉시 튀겨내어 소리를 내는 바삭한 새우 튀김 덮밥을 맛봅니다."} },
+    { icon:"🥘", title:{zh:"在海鮮批發市場享用碳烤海鮮",ja:"魚市場直営の食堂で新鮮な焼き魚・貝類",ko:"수산시장 직영 식당에서 맛보는 싱싱한 생선구이"}, desc:{zh:"現撈的大蛤蜊與鮮蝦在大火上烤出誘人香氣，鮮甜無比。",ja:"水揚げされたばかりの貝やエビを、炭火で香ばしく焼き上げる。",ko:"바다 냄새 물씬 나는 신선한 어패류와 생선을 구워 바다의 맛을 만끽."} },
+    { icon:"🍚", title:{zh:"探訪專賣釜飯職人老店",ja:"注文ごとに炊き上げるこだわり釜飯専門店へ",ko:"주문 즉시 지어내는 영양 즉석 솥밥과 숭늉"}, desc:{zh:"特選高湯與食材直接在小竹釜中蒸熟，底部焦香鍋巴最迷人。",ja:"素材の旨味が染み込んだ炊きたてご飯と、香ばしいお焦げを堪能。",ko:"다양한 해산물과 버섯이 올라간 솥밥을 덜어내고 누룽지까지 완벽 마무리."} },
+    { icon:"🌾", title:{zh:"嘗試特色石鍋紫米拌飯與大醬湯",ja:"熱々の石焼きビビンバと濃厚チゲランチ",ko:"뜨거운 돌솥 비빔밥과 구수한 된장찌개"}, desc:{zh:"聽著石鍋發出滋滋聲響，拌入濃郁辣醬與焦香鍋巴。",ja:"ジュージューと音を立てる石焼きに、ピリ辛のコチュジャンを混ぜて。",ko:"지글지글 소리가 나는 돌솥에 각종 나물과 고추장을 비벼 먹습니다."} },
+    { icon:"🥯", title:{zh:"在河畔露天座位享用煙燻鮭魚貝果堡",ja:"リバーサイドのテラス席でサーモンベーグルサンド",ko:"강변 테라스 석에서 즐기는 훈제 연어 베이글"}, desc:{zh:"享受陽光灑落，微鹹的鮭魚與濃郁乳酪在口中化開。",ja:"心地よい風を感じながら、クリームチーズたっぷりのベーグルを。",ko:"시원한 야외 좌석에 앉아 풍부한 크림치즈와 연어의 맛을 즐깁니다."} }
+  ],
+  afternoon: [
+    { icon:"🏺", title:{zh:"參加在地傳統手工藝工作坊手作體驗",ja:"地元の伝統工芸の手作り体験ワークショップ",ko:"원데이 클래스 도자기 또는 수공예 가죽 체험"}, desc:{zh:"在老師傅指導下，親自製作一件屬於自己的旅行紀念品。",ja:"職人の指導のもと、自分だけのオリジナル記念品を製作。",ko:"강사의 친절한 안내에 따라 나만의 특별한 인테리어 소품을 만듭니다."} },
+    { icon:"🚶", title:{zh:"漫步在當地最有名的時尚設計林蔭大道",ja:"おしゃれな並木通りをのんびりウィンドウショッピング",ko:"트렌디한 편집샵들이 모여있는 패션 가로수길 산책"}, desc:{zh:"看著街上新潮男女的穿搭，逛逛各大國際旗艦店。",ja:"洗練されたショップが並ぶ通りで、最新のトレンドをチェック。",ko:"감각적인 쇼윈도 디자인을 구경하고 해외 유명 브랜드 팝업 탐방."} },
+    { icon:"🏬", title:{zh:"前往頂級複合式百貨公司購物",ja:"最新の複合商業施設で快適にショッピング",ko:"초대형 랜드마크 복합 쇼핑몰 쇼핑"}, desc:{zh:"享受高挑現代的室內空間，購買免稅美妝與潮流服飾。",ja:"洗練された現代的空間で、免税ショッピングや最新カルチャーに触れる。",ko:"쾌적하고 웅장한 실내 쇼핑몰에서 브랜드 세일 상품을 득템합니다."} },
+    { icon:"🍮", title:{zh:"朝聖社群爆紅的高顏值復古甜點店",ja:"SNSで話題のレトロモダンなプリン＆カフェ",ko:"인스타 필터 감성의 수제 푸딩 & 디저트 카페"}, desc:{zh:"點一份手工焦糖布丁與蘇打聖代，拍出最精緻的網美照。",ja:"絶品カスタードプリンとクリームソーダで、至高のおやつタイム。",ko:"탱글한 커스터드 푸딩 위에 체리가 올라간 시그니처 메뉴와 촬영."} },
+    { icon:"🧗", title:{zh:"挑戰市區現代化室內攀岩設施",ja:"最新のインドアボルダリングで爽快に汗を流す",ko:"실내 볼더링 클라이밍 이색 스포츠 체험"}, desc:{zh:"在專業安全教練引導下，挑戰極限並揮灑汗水。",ja:"初心者でも楽しめるクオリティの高い壁で、アクティブに遊ぶ。",ko:"안전 장비를 착용하고 손끝 발끝에 집중해 실내 암벽을 정복해봅니다."} },
+    { icon:"📸", title:{zh:"在知名地標對面的露天景觀看台捕捉大片",ja:"地標を一望できる展望テラスからベストショットを狙う",ko:"랜드마크가 정면으로 보이는 루프탑 스폿에서 대작 완성"}, desc:{zh:"找好最佳拍照角度，與整座城市的代表性高空景觀留下震撼合影。",ja:"素晴らしい背景とともに、旅のベストポートレートをカメラに収める。",ko:"탁 트인 전망대 난간에서 도시의 파노라마 배경으로 스냅 사진 촬영."} },
+    { icon:"🏪", title:{zh:"朝聖大型在地超市展開零食大採購",ja:"巨大なローカルスーパーで現地のお菓子を爆買い",ko:"대형 로컬 마트에서 현지 과자, 소스, 꿀템 털기"}, desc:{zh:"挖掘各種在地限定口味的泡麵、巧克力與特色調味料。",ja:"お土産屋にはない、現地の人々が愛する隠れたヒット商品を探す。",ko:"관광객용 상점이 아닌, 진짜 현지인들이 먹는 가성비 갑 컵라면 털기."} },
+    { icon:"🥮", title:{zh:"造訪百年傳統老字號糕餅鋪",ja:"老舗の伝統和菓子・菓子司で職人技に触れる",ko:"전통 장인이 운영하는 노포 떡 & 과자 상점 방문"}, desc:{zh:"品嚐現烤的手工糕點，感受傳承百年的純粹甘甜。",ja:"何代も受け継がれてきた伝統の味をお土産に買い求める。",ko:"대대로 내려오는 비법으로 만든 앙금 과자와 따뜻한 차를 시식."} },
+    { icon:"⛲", title:{zh:"參加城市歷史步行導覽小旅行",ja:"地元のガイドと巡る歴史ウォーキングツアー",ko:"로컬 가이드와 함께하는 시티 역사 스토리 워킹 투어"}, desc:{zh:"跟著專業導覽員深入巷弄，聆聽隱藏在老建築背後的故事。",ja:"ガイドブックに載っていない、街の隠されたストーリーを聴き学ぶ。",ko:"골목길 구석구석을 걸으며 오래된 동네에 얽힌 흥미진진한 숨은 이야기 듣기."} },
+    { icon:"🎪", title:{zh:"在文創園區參觀復古黑膠唱片文青市集",ja:"アートエリアのレコード＆ヴィンテージ蚤の市へ",ko:"디자인 플라자 플리마켓에서 아날로그 빈티지 소품 탐방"}, desc:{zh:"翻找黑膠唱片、古董相機，感受復古潮流的獨特魅力。",ja:"懐かしいアナログの音色に包まれながら、レアな古道具を探す。",ko:"LP 레코드판과 필름 카메라 등 레트로 아날로그 감성에 푹 빠져봅니다."} },
+    { icon:"🚤", title:{zh:"在湖濱公園碼頭租借天鵝踩踏船漫游湖面",ja:"のどかな湖畔でスワンボートを漕いで楽しむ",ko:"호수 공원 선착장에서 아기자기한 페달보트 타기"}, desc:{zh:"悠閒踩著踏板，看著水鳥劃過水面，極具浪漫情調。",ja:"きらきら輝く水面をのんびり進み、水鳥たちと触れ合うひととき。",ko:"잔잔한 호수 위에서 보트를 타며 아름다운 주변 풍경을 감상합니다."} },
+    { icon:"🧃", title:{zh:"在手搖茶飲一條街大玩在地限定飲品",ja:"ティースタンドで現地限定の謎のメニューに挑戦",ko:"이색 티 브랜드 매장에서 시그니처 커스텀 음료 주문"}, desc:{zh:"挑選完全沒看過的在地熱帶水果茶，意外獲得驚豔口感。",ja:"見たことのない現地のハーブやフルーツのお茶で喉を潤す。",ko:"당도와 얼음 양을 취향대로 조절해 상큼한 버블티 한잔의 행복."} }
+  ],
+  dinner: [
+    { icon:"🥩", title:{zh:"享用在地極致高空海陸精緻大餐",ja:"超高層レストランで極上の高級グリルディナー",ko:"화려한 시티 야경과 함께하는 프리미엄海陸 디너"}, desc:{zh:"頂級熟成牛排搭配炭烤大龍蝦，慶祝無與倫比的精彩假期。",ja:"極上の熟成ステーキとロブスターを、極上のパノラマ夜景と共に。",ko:"아름다운 밤하늘의 불빛들을 내려다보며 최고의 스테이크 코스를 즐김."} },
+    { icon:"🏮", title:{zh:"深入充滿煙火氣的在地夜市一條街",ja:"熱気あふれる夜市や横丁エリアでハシゴ酒",ko:"현지 정취가 물씬 풍기는 전통 야시장 먹거리 투어"}, desc:{zh:"拿著各式小吃在霓虹燈下大快朵頤，體驗最接地氣的庶民夜生活。",ja:"ローカルフードの屋台を巡り、地元のビール片手に食べ歩きを満喫。",ko:"닭꼬치, 떡볶이, 만두 등 다양한 로컬 푸드를 길거리에서 맛봅니다."} },
+    { icon:"🛳️", title:{zh:"搭乘景觀豪華遊船沿江享用自助晚宴",ja:"ディナークルーズ船で船上ビュッフェと夜景",ko:"유람선에 탑승해 즐기는 선상 부페 & 음악"}, desc:{zh:"在現場樂隊演奏的浪漫氛圍中，一邊品嚐海鮮一邊欣賞兩岸璀璨燈火。",ja:"生演奏を聴きながら、きらめくウォーターフロントの街並みを船上から堪能。",ko:"시원한 강바람을 맞으며 야경을 감상하고, 로맨틱한 파티 분위기 젖음."} },
+    { icon:"🍣", title:{zh:"朝聖知名職人現握板前無菜單料理",ja:"職人が目の前で握る高級おまかせ寿司コース",ko:"셰프의 정성이 담긴 프라이빗 오마카세"}, desc:{zh:"高檔食材由主廚依據今日漁獲現做現奉，每一口都是視覺與味覺的驚艷。",ja:"その日一番の鮮魚を職人の技で最高の逸品に仕上げる極上おまかせ。",ko:"눈앞에서 화려한 칼솜씨로 펼쳐지는 파인다이닝 요리를 프라이빗하게."} },
+    { icon:"🥘", title:{zh:"走進庭園包廂享用傳統頂級宮廷料理",ja:"格調高い料亭の個室で味わう伝統のコース料理",ko:"고풍스러운 전통 가옥 개별실에서 즐기는 정통 정찬"}, desc:{zh:"精緻繁複的擺盤與管家式服務，體驗貴族般的尊榮餐飲美學。",ja:"美しい器に盛られた芸術的な料理の数々を、洗練されたおもてなしで。",ko:"한국/현지의 임금님이 받던 스타일의 정성 어린 요리를 대접받음."} },
+    { icon:"🍻", title:{zh:"前往在地獨立精釀啤酒廠享用美式烤肋排餐",ja:"クラフトビール醸造所で極上リブとビール飲み比べ",ko:"수제 양조장 브루어리에서 폭립 & 맥주 샘플러"}, desc:{zh:"點一份四色生啤點滴組合，搭配微甜焦香、入口即化的高級豬肋排。",ja:"出来立てのクラフトビールと、ホロホロに焼けたBBQバックリブが相性抜群。",ko:"갓 짜낸 산뜻한 수제 맥주와 달콤한 바베큐 소스가 스며든 립을 즐깁니다."} },
+    { icon:"🌌", title:{zh:"前往頂樓露天星空酒吧享用創意調酒",ja:"ルーフトップバーで夜風に吹かれながらカクテル",ko:"야외 옥상 칵테일 바에서 감성 칵테일 & 핑거푸드"}, desc:{zh:"在迷幻樂音與絕美星空下舉杯，拍出極致奢華的都市夜景照。",ja:"心地よい音楽と都会のきらめきに包まれ、ロマンチックな夜に乾杯。",ko:"반짝이는 밤하늘 아래 야외 소파에 기대어 시그니처 칵테일을 마십니다."} },
+    { icon:"🧀", title:{zh:"在歐式小酒館享用精緻乳酪烤起司與熟肉拼盤",ja:"お洒落なバルで生ハムと濃厚チーズのワインディナー",ko:"유럽풍 와인 바에서 하몽 & 치즈 플래터와 와인"}, desc:{zh:"搭配主廚推薦的陳年紅白酒，暢聊今日旅行中的各種趣事與感動。",ja:"厳選されたワインを傾けながら、今日のアドベンチャーを語り合う。",ko:"은은한 촛불 조명 아래 와인잔을 부딪히며 오늘 여행의 추억을 공유."} }
+  ]
+};
+
+// =====================================================
+// 工具函式
+// =====================================================
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+// =====================================================
+// 時鐘
+// =====================================================
+function startClock() {
+  const update = () => {
+    const now = new Date();
+    const formatter = new Intl.DateTimeFormat('zh-TW', {
+      timeZone: 'Asia/Taipei',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false
+    });
+    document.getElementById("live-clock").innerText = formatter.format(now).replace(/\//g, '-');
+  };
+  update();
+  setInterval(update, 1000);
+}
+
+// =====================================================
+// 國家切換
+// =====================================================
+function selectCountry(code) {
+  selectedCountry = code;
+  document.querySelectorAll('.country-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('cn-' + code).classList.add('active');
+  selectedCity = "";
+  selectedActivities.clear();
+  document.getElementById("activities-container").innerHTML = "";
+  renderCities();
+  renderAirports();
+  updatePreview();
+}
+
+// =====================================================
+// 渲染城市
+// =====================================================
+function renderCities() {
+  const grid = document.getElementById("city-grid");
+  grid.innerHTML = "";
+  (CITIES[selectedCountry] || []).forEach(city => {
+    const card = document.createElement("div");
+    card.className = "city-card" + (selectedCity === city.id ? " active" : "");
+    card.onclick = () => selectCity(city.id);
+    card.innerHTML = `
+      <div class="city-image-placeholder">${city.icon}</div>
+      <div class="city-info-box">
+        <div class="city-cn">${city.name[currentLang] || city.name.zh}</div>
+        <div class="city-kw">${city.kw[currentLang] || city.kw.zh}</div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+function selectCity(cityId) {
+  selectedCity = cityId;
+  selectedActivities.clear();
+  renderCities();
+  renderActivities();
+  updatePreview();
+}
+
+// =====================================================
+// 渲染機場
+// =====================================================
+function renderAirports() {
+  const grid = document.getElementById("depart-grid");
+  grid.innerHTML = "";
+  const airports = AIRPORTS_BY_LANG[currentLang] || AIRPORTS_BY_LANG.zh;
+  if (!selectedAirport || !airports.find(a => a.code === selectedAirport)) {
+    selectedAirport = airports[0].code;
+  }
+  airports.forEach(ap => {
+    const btn = document.createElement("div");
+    btn.className = "dep-btn" + (selectedAirport === ap.code ? " active" : "");
+    btn.onclick = () => { selectedAirport = ap.code; renderAirports(); updatePreview(); };
+    btn.innerHTML = `
+      <div class="dep-iata">${ap.code}</div>
+      <div class="dep-name">${ap.name[currentLang] || ap.name.zh}</div>`;
+    grid.appendChild(btn);
+  });
+}
+
+// =====================================================
+// 渲染活動行程
+// =====================================================
+function renderActivities() {
+  const container = document.getElementById("activities-container");
+  container.innerHTML = "";
+  if (!selectedCity || !CITY_ACTIVITIES[selectedCity]) return;
+  const data = CITY_ACTIVITIES[selectedCity];
+  ['cat_food', 'cat_spot', 'cat_tour'].forEach(cat => {
+    if (!data[cat] || data[cat].length === 0) return;
+    const subLabel = document.createElement("div");
+    subLabel.className = "activity-sub-label";
+    subLabel.innerText = I18N[currentLang][cat];
+    container.appendChild(subLabel);
+    const grid = document.createElement("div");
+    grid.className = "activity-grid";
+    data[cat].forEach(act => {
+      const card = document.createElement("div");
+      card.className = "activity-card" + (selectedActivities.has(act.id) ? " active" : "");
+      card.onclick = () => toggleActivity(act.id);
+      card.innerHTML = `
+        <div class="act-icon">${act.icon}</div>
+        <div>
+          <div class="act-title">${act.title[currentLang] || act.title.zh}</div>
+          <div class="act-desc">${act.desc[currentLang] || act.desc.zh}</div>
+        </div>`;
+      grid.appendChild(card);
+    });
+    container.appendChild(grid);
+  });
+}
+
+function toggleActivity(id) {
+  selectedActivities.has(id) ? selectedActivities.delete(id) : selectedActivities.add(id);
+  renderActivities();
+  updatePreview();
+}
+
+// =====================================================
+// 日曆
+// =====================================================
+function renderCalendar() {
+  const t = I18N[currentLang];
+  document.getElementById("calendar-month-year").innerText = `${currentYear}${t.year_suffix}${currentMonth + 1}${t.month_suffix}`;
+  const grid = document.getElementById("calendar-grid");
+  grid.innerHTML = "";
+  ["日","一","二","三","四","五","六"].forEach(w => {
+    const d = document.createElement("div"); d.className = "weekday"; d.innerText = w; grid.appendChild(d);
+  });
+  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+  const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+  for (let i = 0; i < firstDay; i++) {
+    const e = document.createElement("div"); e.className = "day empty"; grid.appendChild(e);
+  }
+  for (let d = 1; d <= totalDays; d++) {
+    const dateObj = new Date(currentYear, currentMonth, d);
+    const div = document.createElement("div");
+    div.className = "day";
+    div.innerText = d;
+    const t2 = dateObj.getTime();
+    if (selectedStartDate && t2 === selectedStartDate.getTime()) div.classList.add("selected-start");
+    else if (selectedEndDate && t2 === selectedEndDate.getTime()) div.classList.add("selected-end");
+    else if (selectedStartDate && selectedEndDate && dateObj > selectedStartDate && dateObj < selectedEndDate) div.classList.add("in-range");
+    div.onclick = () => handleDateClick(dateObj);
+    grid.appendChild(div);
+  }
+}
+
+function changeMonth(dir) {
+  currentMonth += dir;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  else if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+  renderCalendar();
+}
+
+function handleDateClick(dateObj) {
+  if (!dateObj) {
+    document.getElementById("lbl-start-date").innerText = "--";
+    document.getElementById("lbl-end-date").innerText = "--";
+    document.getElementById("lbl-total-days").innerText = "0" + I18N[currentLang].day_unit;
+    return;
+  }
+  if (!selectedStartDate || (selectedStartDate && selectedEndDate)) {
+    selectedStartDate = dateObj;
+    selectedEndDate = null;
+  } else if (selectedStartDate && !selectedEndDate) {
+    if (dateObj < selectedStartDate) selectedStartDate = dateObj;
+    else selectedEndDate = dateObj;
+  }
+  const fmt = d => d ? `${d.getMonth()+1}/${d.getDate()}` : "--";
+  document.getElementById("lbl-start-date").innerText = fmt(selectedStartDate);
+  document.getElementById("lbl-end-date").innerText = fmt(selectedEndDate);
+  if (selectedStartDate && selectedEndDate) {
+    const diff = Math.ceil(Math.abs(selectedEndDate - selectedStartDate) / 86400000) + 1;
+    document.getElementById("lbl-total-days").innerText = diff + I18N[currentLang].day_unit;
+  } else {
+    document.getElementById("lbl-total-days").innerText = "0" + I18N[currentLang].day_unit;
+  }
+  renderCalendar();
+  updatePreview();
+}
+
+// =====================================================
+// 預覽列
+// =====================================================
+function updatePreview() {
+  const people = document.getElementById("f-people").value || 1;
+  const budget = document.getElementById("f-budget").value || 0;
+  let cityName = "待選";
+  if (selectedCity) {
+    const cityObj = (CITIES[selectedCountry] || []).find(c => c.id === selectedCity);
+    if (cityObj) cityName = cityObj.name[currentLang] || cityObj.name.zh;
+  }
+  const daysText = document.getElementById("lbl-total-days").innerText;
+  const formattedBudget = Number(budget).toLocaleString();
+  let text = "";
+  if (currentLang === "zh")
+    text = `從 <b>${selectedAirport}</b> 出發前往 <b>${cityName}</b> | <b>${daysText}</b> | <b>${people} 人</b> | 總預算 <b>NT$ ${formattedBudget}</b> | 已選 <b>${selectedActivities.size}</b> 項體驗`;
+  else if (currentLang === "ja")
+    text = `<b>${selectedAirport}</b> 発 → <b>${cityName}</b> | <b>${daysText}</b> | <b>${people}名</b> | 予算 <b>NT$ ${formattedBudget}</b> | 選択 <b>${selectedActivities.size}</b> 件`;
+  else
+    text = `<b>${selectedAirport}</b> 출발 → <b>${cityName}</b> | <b>${daysText}</b> | <b>${people}명</b> | 예산 <b>NT$ ${formattedBudget}</b> | 선택 <b>${selectedActivities.size}</b> 개`;
+  document.getElementById("preview-text").innerHTML = text;
+}
+
+// =====================================================
+// 語言切換
+// =====================================================
+function changeLanguage(lang) {
+  currentLang = lang;
+  const t = I18N[lang];
+  document.getElementById("lbl-clock-title").innerText = t.lbl_clock;
+  document.getElementById("lbl-country").innerText = t.lbl_country;
+  document.getElementById("lbl-city").innerText = t.lbl_city;
+  document.getElementById("lbl-depart").innerText = t.lbl_depart;
+  document.getElementById("lbl-date").innerText = t.lbl_date;
+  document.getElementById("lbl-start-text").innerText = t.lbl_start_text;
+  document.getElementById("lbl-end-text").innerText = t.lbl_end_text;
+  document.getElementById("lbl-total-text").innerText = t.lbl_total_text;
+  document.getElementById("lbl-setting").innerText = t.lbl_setting;
+  document.getElementById("lbl-p-count").innerText = t.lbl_p_count;
+  document.getElementById("lbl-p-budget").innerText = t.lbl_p_budget;
+  document.getElementById("lbl-local-explore").innerText = t.lbl_local_explore;
+  document.getElementById("btn-next").innerText = t.btn_next;
+  document.getElementById("name-cn-japan").innerText = t.country_japan;
+  document.getElementById("name-cn-korea").innerText = t.country_korea;
+  document.getElementById("name-cn-taiwan").innerText = t.country_taiwan;
+  renderCities();
+  renderAirports();
+  renderActivities();
+  selectedStartDate = null;
+  selectedEndDate = null;
+  renderCalendar();
+  handleDateClick(null);
+}
+
+// =====================================================
+// Tab 切換
+// =====================================================
+function switchTab(tab) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+  document.getElementById("btn-tab-" + tab).classList.add("active");
+  document.getElementById("tab-" + tab + "-content").classList.add("active");
+}
+
+// =====================================================
+// 主按鈕：生成行程
+// =====================================================
+function handleNext() {
+  if (!selectedCity) { alert(I18N[currentLang].alert_select_city); return; }
+  if (!selectedStartDate || !selectedEndDate) { alert(I18N[currentLang].alert_select_date); return; }
+
+  const diffDays = Math.ceil(Math.abs(selectedEndDate - selectedStartDate) / 86400000) + 1;
+  const payload = {
+    airport: selectedAirport,
+    country: selectedCountry,
+    city: selectedCity,
+    start: selectedStartDate,
+    end: selectedEndDate,
+    days: diffDays,
+    people: parseInt(document.getElementById("f-people").value) || 2,
+    budget: parseInt(document.getElementById("f-budget").value) || 60000,
+    activities: Array.from(selectedActivities)
+  };
+
+  const panel = document.getElementById("extended-panel");
+  panel.style.display = "block";
+
+  const t = I18N[currentLang];
+  document.getElementById("lbl-ext-title").innerText = t.ext_title;
+  document.getElementById("btn-tab-timeline").innerText = t.tab_timeline;
+  document.getElementById("btn-tab-budget").innerText = t.tab_budget;
+
+  // 重置 tab 到時間線
+  switchTab('timeline');
+
+  buildTimeline(payload);
+  buildBudgetSplit(payload);
+
+  setTimeout(() => panel.scrollIntoView({ behavior: 'smooth' }), 100);
+}
+
+// =====================================================
+// 建立每日時間線
+// =====================================================
+function buildTimeline(payload) {
+  const container = document.getElementById("timeline-container");
+  container.innerHTML = "";
+  const t = I18N[currentLang];
+
+  // 把使用者勾選行程依類別拆分，各做一份副本陣列（先進先出）
+  const cityData = CITY_ACTIVITIES[selectedCity] || {};
+  const userFood  = [];
+  const userSpot  = [];
+  const userTour  = [];
+
+  payload.activities.forEach(actId => {
+    const inFood = (cityData.cat_food  || []).find(x => x.id === actId);
+    if (inFood) { userFood.push(inFood); return; }
+    const inSpot = (cityData.cat_spot  || []).find(x => x.id === actId);
+    if (inSpot) { userSpot.push(inSpot); return; }
+    const inTour = (cityData.cat_tour  || []).find(x => x.id === actId);
+    if (inTour) { userTour.push(inTour); }
+  });
+
+  // 洗牌泛用庫（每次生成都重新洗，確保隨機）
+  const morningPool   = shuffleArray(GENERIC_SLOTS_POOL.morning);
+  const lunchPool     = shuffleArray(GENERIC_SLOTS_POOL.lunch);
+  const afternoonPool = shuffleArray(GENERIC_SLOTS_POOL.afternoon);
+  const dinnerPool    = shuffleArray(GENERIC_SLOTS_POOL.dinner);
+
+  for (let d = 1; d <= payload.days; d++) {
+    const section = document.createElement("div");
+    section.className = "day-timeline";
+
+    const dayTheme = {
+      zh: `深度在地探索`,
+      ja: `地元の魅力を満喫`,
+      ko: `로컬 감성 가득한 여정`
+    };
+
+    section.innerHTML = `
+      <div class="day-badge">DAY ${d}</div>
+      <div class="day-title-text">
+        <span>${t.day_prefix}${d}${t.day_suffix}</span>
+        <span style="font-size:12px;color:var(--color-text-sub);font-weight:normal;">${dayTheme[currentLang]}</span>
+      </div>
+      <div class="timeline-slots" id="slots-day-${d}"></div>`;
+    container.appendChild(section);
+
+    const slotsContainer = document.getElementById(`slots-day-${d}`);
+
+    // 四個時段的定義（優先使用者自選，否則泛用庫）
+    const slotsDef = [
+      { label: t.slot_morning,   userPool: userSpot, genericPool: morningPool,   isFood: false },
+      { label: t.slot_lunch,     userPool: userFood,  genericPool: lunchPool,     isFood: true  },
+      { label: t.slot_afternoon, userPool: userTour,  genericPool: afternoonPool, isFood: false },
+      { label: t.slot_dinner,    userPool: userFood,  genericPool: dinnerPool,    isFood: true  }
+    ];
+
+    slotsDef.forEach(slot => {
+      let item = null;
+      let isCustom = false;
+
+      if (slot.userPool && slot.userPool.length > 0) {
+        item = slot.userPool.shift();
+        isCustom = true;
+      } else if (slot.genericPool.length > 0) {
+        item = slot.genericPool.shift();
+      }
+
+      if (!item) return;
+
+      const lang = currentLang;
+      const title = item.title[lang] || item.title.zh;
+      const desc  = item.desc[lang]  || item.desc.zh;
+      const icon  = item.icon || "📍";
+
+      // 費用計算（隨機微浮動，更真實）
+      let costText;
+      if (isCustom) {
+        costText = getRandom(t.cost_custom);
+      } else if (slot.isFood) {
+        costText = getRandom(t.cost_food);
+      } else {
+        costText = getRandom(t.cost_spot);
+      }
+      const isFree = costText.includes("免費") || costText.includes("無料") || costText.includes("무료");
+      const costClass = isFree ? "slot-cost-badge free" : "slot-cost-badge";
+
+      const tagHtml = isCustom
+        ? `<span class="slot-tag" style="background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;">${t.tag_custom}</span>`
+        : `<span class="slot-tag">${t.tag_generic}</span>`;
+
+      const transText = getRandom(t.transport_options);
+
+      const card = document.createElement("div");
+      card.className = "time-slot-card";
+      card.innerHTML = `
+        <div class="card-top-row">
+          <div class="slot-meta">
+            <span style="font-size:12px;font-weight:bold;color:var(--color-text-sub);">${slot.label}</span>
+            ${tagHtml}
+          </div>
+          <span class="${costClass}">${costText}</span>
+        </div>
+        <div class="card-body-row">
+          <div class="card-icon-area">${icon}</div>
+          <div class="card-text-area">
+            <div class="slot-title">${title}</div>
+            <div class="slot-detail">${desc}</div>
+          </div>
+        </div>
+        <div class="card-transport-box">
+          🚌 <b>${t.transport_label}</b> ${transText}
+        </div>`;
+      slotsContainer.appendChild(card);
+    });
+  }
+}
+
+// =====================================================
+// 建立預算拆解
+// =====================================================
+function buildBudgetSplit(payload) {
+  const container = document.getElementById("budget-split-container");
+  container.innerHTML = "";
+  const t = I18N[currentLang];
+
+  const breakdown = [
+    { key: "b_flight", pct: 0.35, color: "#185FA5" },
+    { key: "b_hotel",  pct: 0.30, color: "#10B981" },
+    { key: "b_food",   pct: 0.20, color: "#F59E0B" },
+    { key: "b_play",   pct: 0.15, color: "#EC4899" }
+  ];
+
+  breakdown.forEach((item, idx) => {
+    const amt = Math.round(payload.budget * item.pct);
+    const barId = "bar-" + idx;
+    const card = document.createElement("div");
+    card.className = "budget-card";
+    card.innerHTML = `
+      <div class="budget-card-meta">
+        <span class="b-title">${t[item.key]}</span>
+        <span style="font-size:13px;font-weight:700;color:${item.color};">${(item.pct * 100).toFixed(0)}%</span>
+      </div>
+      <div class="b-amount">$${amt.toLocaleString()} <span style="font-size:11px;color:#94a3b8;font-weight:normal;">TWD</span></div>
+      <div class="budget-progress-bar">
+        <div class="budget-progress-fill" id="${barId}" style="background:${item.color};"></div>
+      </div>`;
+    container.appendChild(card);
+    setTimeout(() => {
+      const el = document.getElementById(barId);
+      if (el) el.style.width = (item.pct * 100) + "%";
+    }, 150 + idx * 80);
+  });
+
+  // 預算吃緊提示：每人每天低於 4000 TWD 則警告
+  const perDayPerPerson = payload.budget / (payload.days * payload.people);
+  const warnBox = document.getElementById("budget-warning-box");
+  if (perDayPerPerson < 4000) {
+    warnBox.style.display = "block";
+    warnBox.innerText = t.budget_warn;
+  } else {
+    warnBox.style.display = "none";
+  }
+}
+
+// =====================================================
+// 頁面初始化
+// =====================================================
+window.onload = function() {
+  startClock();
+  changeLanguage("zh");
+};
+</script>
+</body>
+</html>
